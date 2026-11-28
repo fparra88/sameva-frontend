@@ -1,4 +1,4 @@
-import { ArrowLeft, Microphone, Paperclip, Robot, SidebarSimple, User, Warning, X } from '@phosphor-icons/react'
+import { ArrowLeft, ChatText, Microphone, Paperclip, Robot, SidebarSimple, User, Warning, X } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { CanalBadge, Spinner } from '../../components'
@@ -7,6 +7,7 @@ import { fechaCorta, hora, nombreContacto } from '../../lib/formato'
 import type { ConversacionDetalle, EstadoConversacion, Mensaje } from '../../lib/tipos'
 import type { Carga } from '../../lib/useApi'
 import { ACEPTA, AdjuntoVista, errorArchivo, esImagen, tamano } from './Adjuntos'
+import { EnviarPlantilla } from './EnviarPlantilla'
 
 function Burbuja({ m, conversacionId }: { m: Mensaje; conversacionId: string }) {
   const cliente = m.role === 'user'
@@ -49,12 +50,13 @@ export function Hilo({ carga, onCambio, onFicha, fichaAbierta, puedeTomar }: {
   const [fallo, setFallo] = useState<string | null>(null)
   const [archivo, setArchivo] = useState<File | null>(null)
   const [vista, setVista] = useState<string | null>(null)
+  const [plantilla, setPlantilla] = useState(false)
   const selector = useRef<HTMLInputElement>(null)
   const c = carga.datos
   const total = c?.mensajes.length ?? 0
 
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }) }, [total, c?.id])
-  useEffect(() => { setTexto(''); setFallo(null); setArchivo(null) }, [c?.id])
+  useEffect(() => { setTexto(''); setFallo(null); setArchivo(null); setPlantilla(false) }, [c?.id])
   // Miniatura local del archivo elegido (se libera al cambiarlo o quitarlo).
   useEffect(() => {
     if (!archivo || !esImagen(archivo.name)) { setVista(null); return }
@@ -107,6 +109,7 @@ export function Hilo({ carga, onCambio, onFicha, fichaAbierta, puedeTomar }: {
 
   const humano = c.status === 'transferred'
   const ventanaCerrada = c.channel_type !== 'widget' && c.minutos_restantes_ventana !== null && c.minutos_restantes_ventana <= 0
+  const esWhatsapp = c.channel_type === 'whatsapp'
   let dia = ''
 
   return (
@@ -146,7 +149,10 @@ export function Hilo({ carga, onCambio, onFicha, fichaAbierta, puedeTomar }: {
 
       {fallo && <p role="alert" className="flex items-center gap-2 bg-danger/10 px-4 py-2 text-sm text-danger"><Warning size={16} aria-hidden /> {fallo}</p>}
       {ventanaCerrada && (
-        <p className="bg-accent-soft px-4 py-2 text-xs text-accent">Pasaron más de 24 h desde el último mensaje del cliente: solo se pueden enviar plantillas aprobadas.</p>
+        <p className="bg-accent-soft px-4 py-2 text-xs text-accent">
+          Pasaron más de 24 h desde el último mensaje del cliente: solo se pueden enviar plantillas aprobadas.
+          {humano && esWhatsapp && <> <button type="button" onClick={() => setPlantilla(true)} className="cursor-pointer font-semibold underline">Enviar una plantilla</button></>}
+        </p>
       )}
       {humano ? (
         <form onSubmit={enviar} className="border-t border-line bg-surface p-3"
@@ -162,6 +168,10 @@ export function Hilo({ carga, onCambio, onFicha, fichaAbierta, puedeTomar }: {
           <div className="flex items-end gap-2">
             <input ref={selector} type="file" accept={ACEPTA} className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { elegir(e.target.files?.[0]); e.target.value = '' }} />
             <button type="button" onClick={() => selector.current?.click()} disabled={ventanaCerrada || enviando} aria-label="Adjuntar imagen o documento" title="Adjuntar imagen o documento" className="btn-ghost size-11 shrink-0 px-0"><Paperclip size={20} aria-hidden /></button>
+            {esWhatsapp && (
+              <button type="button" onClick={() => setPlantilla(true)} disabled={enviando} aria-label="Enviar plantilla" title="Enviar plantilla aprobada"
+                className={`btn-ghost size-11 shrink-0 px-0 ${ventanaCerrada ? 'text-primary' : ''}`}><ChatText size={20} aria-hidden /></button>
+            )}
             <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={1} maxLength={archivo ? 1024 : 4000} aria-label={archivo ? 'Leyenda del archivo' : 'Escribir mensaje'}
               placeholder={archivo ? 'Leyenda (opcional)…' : 'Escribe una respuesta…'} disabled={ventanaCerrada}
               onPaste={(e) => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); elegir(f) } }}
@@ -174,6 +184,10 @@ export function Hilo({ carga, onCambio, onFicha, fichaAbierta, puedeTomar }: {
         <p className="border-t border-line bg-surface px-4 py-3 text-center text-sm text-ink-muted">
           La IA responde sola. {puedeTomar ? 'Pulsa «Tomar» para escribirle tú.' : ''}
         </p>
+      )}
+      {esWhatsapp && humano && (
+        <EnviarPlantilla conversacionId={c.id} abierto={plantilla} onCerrar={() => setPlantilla(false)}
+          onEnviada={() => { setPlantilla(false); onCambio() }} />
       )}
     </section>
   )

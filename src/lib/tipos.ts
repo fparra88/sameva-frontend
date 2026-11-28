@@ -631,3 +631,64 @@ export interface OnboardingAplicadoOut {
   prueba: { plan: string; vence: string } | null
   plan_recomendado: string | null
 }
+
+// ---- Plantillas de WhatsApp del negocio (/plantillas-whatsapp, routers/plantillas_whatsapp_tenant.py) ----
+export type CategoriaPlantilla = 'UTILITY' | 'MARKETING' | 'AUTHENTICATION'
+export type EstadoPlantillaMeta = 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAUSED' | 'DISABLED'
+
+/** Componente tal como lo guarda Meta (HEADER/BODY/FOOTER/BUTTONS). Forma tolerante: viene de Meta. */
+export interface ComponentePlantilla {
+  type: string
+  format?: string
+  text?: string
+  buttons?: { type: string; text?: string; url?: string; phone_number?: string }[]
+  [clave: string]: unknown
+}
+
+export interface PlantillaUsoAviso { tipo: 'recordatorio' | 'cancelacion'; activo: boolean }
+
+export interface PlantillaTenant {
+  nombre: string
+  idioma: string
+  categoria: CategoriaPlantilla
+  estado: EstadoPlantillaMeta
+  motivo_rechazo: string | null
+  componentes: ComponentePlantilla[]
+  variables_cuerpo: number
+  variable_encabezado: boolean
+  actualizada_en: string
+  sincronizada_en: string | null
+  en_uso_por: PlantillaUsoAviso[]
+  /** Cuenta de WhatsApp Business (WABA) de la plantilla: la WABA en Meta directo, 'unica' en NeuroAPI. */
+  cuenta: string
+}
+
+/** Una WABA del negocio: sus números comparten plantillas (GET /plantillas-whatsapp/mis-cuentas). */
+export interface CuentaPlantillas {
+  clave: string
+  numeros: { id: string | null; telefono_visible: string | null; es_principal: boolean }[]
+  /** La del número principal: la que usan los avisos de cita. */
+  de_avisos: boolean
+}
+
+export interface CuentasPlantillas {
+  proveedor: 'meta' | 'neuroapi' | null
+  cuentas: CuentaPlantillas[]
+  /** `varias_cuentas_neuroapi`: se puede mirar, pero crear/borrar/probar da 409. */
+  bloqueo: string | null
+  mensaje_bloqueo: string | null
+}
+
+export interface BotonPlantillaIn { tipo: 'QUICK_REPLY' | 'URL' | 'PHONE_NUMBER'; texto: string; url?: string; telefono?: string }
+
+export interface PlantillaCrearIn {
+  nombre: string
+  idioma: string
+  categoria: CategoriaPlantilla
+  encabezado?: string | null
+  ejemplo_encabezado?: string | null
+  cuerpo: string
+  ejemplos_cuerpo: string[]
+  pie?: string | null
+  botones: BotonPlantillaIn[]
+}

@@ -7,13 +7,14 @@ import { BorrarCuenta } from './BorrarCuenta'
 import { Negocio } from './Negocio'
 import { SolicitudesSoporte } from '../soporte/SolicitudesSoporte'
 import { Perfil } from './Perfil'
+import { Plantillas } from './plantillas/Plantillas'
 import { Usuarios } from './Usuarios'
 
-type Vista = 'perfil' | 'negocio' | 'usuarios' | 'suscripcion' | 'cobros' | 'soporte' | 'cuenta'
+type Vista = 'perfil' | 'negocio' | 'plantillas' | 'usuarios' | 'suscripcion' | 'cobros' | 'soporte' | 'cuenta'
 
 /**
- * Ajustes: tu perfil y apariencia (todos), las cuentas del negocio y las invitaciones
- * (owner y superadmin) y borrar la cuenta (solo el dueño).
+ * Ajustes: tu perfil y apariencia (todos), las plantillas de WhatsApp (negocio; escribir solo owner/superadmin),
+ * las cuentas del negocio y las invitaciones (owner y superadmin) y borrar la cuenta (solo el dueño).
  */
 export default function Ajustes() {
   const { usuario } = useAuth()
@@ -21,7 +22,10 @@ export default function Ajustes() {
   const gerencia = esGerencia(usuario)
   const vistas: { id: Vista; etiqueta: string }[] = [
     { id: 'perfil', etiqueta: 'Perfil' },
-    ...(gerencia ? [{ id: 'negocio' as const, etiqueta: 'Negocio' }, { id: 'usuarios' as const, etiqueta: 'Usuarios' }] : []),
+    ...(gerencia ? [{ id: 'negocio' as const, etiqueta: 'Negocio' }] : []),
+    // Plantillas de WhatsApp: member las ve (atiende la Bandeja), pero solo owner/superadmin crean o borran.
+    ...(esDeNegocio(usuario) ? [{ id: 'plantillas' as const, etiqueta: 'Plantillas' }] : []),
+    ...(gerencia ? [{ id: 'usuarios' as const, etiqueta: 'Usuarios' }] : []),
     ...(esDeNegocio(usuario) ? [{ id: 'suscripcion' as const, etiqueta: 'Suscripción' }] : []),
     ...(gerencia ? [{ id: 'cobros' as const, etiqueta: 'Cobros' }] : []),
     ...(gerencia && !usuario?.impersonado_por ? [{ id: 'soporte' as const, etiqueta: 'Soporte' }] : []),
@@ -49,6 +53,7 @@ export default function Ajustes() {
       )}
       {vista === 'perfil' && <Perfil />}
       {vista === 'negocio' && <Negocio />}
+      {vista === 'plantillas' && <Plantillas />}
       {vista === 'usuarios' && <Usuarios />}
       {vista === 'suscripcion' && <Suscripcion />}
       {vista === 'cobros' && <Cobros />}
