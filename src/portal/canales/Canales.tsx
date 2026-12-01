@@ -63,6 +63,7 @@ export default function Canales() {
   const [aDesvincular, setADesvincular] = useState<NumeroWhatsApp | null>(null)
   const [aDesconectar, setADesconectar] = useState<'instagram' | 'facebook' | null>(null)
   const [elegirModo, setElegirModo] = useState(false)
+  const [flujoWa, setFlujoWa] = useState<'neuroapi' | 'meta'>('neuroapi')
   const [conectarFb, setConectarFb] = useState(false)
   const [modo, setModo] = useState<ModoConexion>('standard')
   const [iniciando, setIniciando] = useState<'whatsapp' | 'instagram' | null>(null)
@@ -118,13 +119,17 @@ export default function Canales() {
   // Conexión directa con Meta (Embedded Signup vía config_id): en paralelo a
   // NeuroAPI (arriba) hasta que Meta apruebe Acceso Avanzado de
   // whatsapp_business_management/whatsapp_business_messaging.
-  const conectarWhatsAppMeta = async () => {
+  const conectarWhatsAppMeta = async (modoElegido: ModoConexion) => {
     limpiar(); setConectandoMeta(true)
     try {
-      const resultado = await conectarWhatsAppEmbeddedSignup()
+      const resultado = await conectarWhatsAppEmbeddedSignup(modoElegido)
       if (!resultado) return
-      await api('/canales/whatsapp/meta/activar', { method: 'POST', body: { waba_id: resultado.wabaId, phone_number_id: resultado.phoneNumberId } })
+      await api('/canales/whatsapp/meta/activar', {
+        method: 'POST',
+        body: { waba_id: resultado.wabaId, phone_number_id: resultado.phoneNumberId, connection_mode: modoElegido },
+      })
       setAviso('Número de WhatsApp vinculado con Meta. Configura su agente para que empiece a responder.')
+      setElegirModo(false)
       recargarNumeros(true)
     } catch (e) { setError(mensajeError(e, 'No se pudo conectar WhatsApp con Meta.')) }
     finally { setConectandoMeta(false) }
@@ -214,17 +219,17 @@ export default function Canales() {
             </div>
             {gerencia && (
               <div className="flex flex-wrap items-center gap-2">
-                <button type="button" className="btn-primary" onClick={() => { limpiar(); setModo('standard'); setElegirModo(true) }} disabled={iniciando !== null}>
+                <button type="button" className="btn-primary" onClick={() => { limpiar(); setFlujoWa('neuroapi'); setModo('standard'); setElegirModo(true) }} disabled={iniciando !== null}>
                   Conectar WhatsApp
                 </button>
                 <button
                   type="button"
                   className="btn-ghost"
-                  onClick={conectarWhatsAppMeta}
+                  onClick={() => { limpiar(); setFlujoWa('meta'); setModo('standard'); setElegirModo(true) }}
                   disabled={iniciando !== null || conectandoMeta || !META_WA_CONFIG_ID}
                   title={!META_WA_CONFIG_ID ? 'Falta VITE_META_WA_CONFIG_ID en el entorno del portal' : undefined}
                 >
-                  {conectandoMeta ? 'Conectando…' : 'Conectar WhatsApp con Meta'}
+                  Conectar WhatsApp con Meta
                 </button>
               </div>
             )}
@@ -317,12 +322,14 @@ export default function Canales() {
 
       {/* ---------------- Diálogos ---------------- */}
       <ConectarFacebook abierto={conectarFb} onCerrar={() => setConectarFb(false)} onTerminado={() => recargarCanales(true)} />
-      <Dialogo abierto={elegirModo} titulo="Conectar WhatsApp" onCerrar={() => setElegirModo(false)} ocupado={iniciando === 'whatsapp'}>
+      <Dialogo abierto={elegirModo} titulo="Conectar WhatsApp" onCerrar={() => setElegirModo(false)} ocupado={iniciando === 'whatsapp' || conectandoMeta}>
         <p className="mt-1 text-sm text-ink-muted">Elige cómo quieres conectar tu número. Después te llevamos a Meta para autorizarlo.</p>
         <div role="radiogroup" aria-label="Modo de conexión" className="mt-4 space-y-2">
           {([
             ['standard', 'Modo exclusivo API', 'El número opera 100% por la integración y el agente de IA. Es el modo recomendado si nadie va a usar la app del móvil con esa línea.'],
-            ['coexistence', 'Modo coexistencia', 'El número funciona a la vez en la app de WhatsApp Business del móvil y en la API. Tu equipo puede responder desde el móvil.'],
+            ['coexistence', 'Modo coexistencia', flujoWa === 'meta'
+              ? 'Solo funciona si ese número YA está dado de alta en la app de WhatsApp Business de tu celular. Tu equipo puede seguir respondiendo desde ahí.'
+              : 'El número funciona a la vez en la app de WhatsApp Business del móvil y en la API. Tu equipo puede responder desde el móvil.'],
           ] as const).map(([valor, titulo, desc]) => {
             const bloqueada = valor === 'coexistence' && !lista?.coexistencia_permitida
             return (
@@ -337,8 +344,15 @@ export default function Canales() {
           })}
         </div>
         <div className="mt-5 flex justify-end gap-2">
-          <button type="button" className="btn-ghost" onClick={() => setElegirModo(false)} disabled={iniciando === 'whatsapp'}>Cancelar</button>
-          <button type="button" className="btn-primary" onClick={iniciarWhatsApp} disabled={iniciando === 'whatsapp'}>{iniciando === 'whatsapp' ? 'Abriendo Meta…' : 'Continuar'}</button>
+          <button type="button" className="btn-ghost" onClick={() => setElegirModo(false)} disabled={iniciando === 'whatsapp' || conectandoMeta}>Cancelar</button>
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={() => (flujoWa === 'meta' ? conectarWhatsAppMeta(modo) : iniciarWhatsApp())}
+            disabled={iniciando === 'whatsapp' || conectandoMeta}
+          >
+            {iniciando === 'whatsapp' || conectandoMeta ? 'Abriendo Meta…' : 'Continuar'}
+          </button>
         </div>
       </Dialogo>
 

@@ -13,12 +13,20 @@ export const META_WA_CONFIG_ID = WA_CONFIG_ID
 const TIMEOUT_MS = 5 * 60 * 1000
 
 export interface ResultadoEmbeddedSignup { wabaId: string; phoneNumberId: string }
+export type ModoConexionMeta = 'standard' | 'coexistence'
 
 /**
  * Abre el Embedded Signup y espera el evento WA_EMBEDDED_SIGNUP con el
  * waba_id/phone_number_id elegidos. Resuelve null si el negocio canceló.
+ *
+ * `modo: 'coexistence'` manda featureType=whatsapp_business_app_onboarding,
+ * el único que Meta documenta para vincular un número que YA está activo en
+ * la app de WhatsApp Business del celular -- con un número nuevo que nunca
+ * usó esa app, este featureType puede no completar el flujo. `'standard'`
+ * omite featureType: alta normal, solo para la API, de un número nuevo o
+ * existente sin esa restricción.
  */
-export async function conectarWhatsAppEmbeddedSignup(): Promise<ResultadoEmbeddedSignup | null> {
+export async function conectarWhatsAppEmbeddedSignup(modo: ModoConexionMeta = 'standard'): Promise<ResultadoEmbeddedSignup | null> {
   if (!WA_CONFIG_ID) throw new Error('Falta VITE_META_WA_CONFIG_ID en la configuración del portal')
 
   const fb = await cargarSdk()
@@ -73,11 +81,9 @@ export async function conectarWhatsAppEmbeddedSignup(): Promise<ResultadoEmbedde
         config_id: WA_CONFIG_ID,
         response_type: 'code',
         override_default_response_type: true,
-        extras: {
-          setup: {},
-          featureType: 'whatsapp_business_app_onboarding',
-          sessionInfoVersion: '2',
-        },
+        extras: modo === 'coexistence'
+          ? { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '2' }
+          : { setup: {}, sessionInfoVersion: '2' },
       },
     )
   })
