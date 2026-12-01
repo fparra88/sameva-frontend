@@ -1,13 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Spinner } from '../../components'
 import { api, ApiError } from '../../lib/api'
-import { cargarSdk, META_APP_ID as APP_ID } from '../../lib/metaSdk'
+import { loginConCode, META_APP_ID as APP_ID } from '../../lib/metaOAuthDialog'
 import type { PaginaMeta, ResultadoPagina } from '../../lib/tipos'
 import { Aviso, Dialogo } from '../ui'
-
-// Configuración de "Facebook Login for Business"; si falta se pide el permiso por scope.
-const CONFIG_ID = import.meta.env.VITE_META_CONFIG_ID as string | undefined
-const PERMISOS = 'pages_show_list,pages_messaging,pages_manage_metadata,instagram_basic,instagram_manage_messages,business_management'
 
 type Paso = 'inicio' | 'conectando' | 'paginas' | 'activando' | 'listo'
 const mensaje = (e: unknown, r: string) => (e instanceof ApiError || e instanceof Error ? e.message : r)
@@ -31,15 +27,9 @@ export function ConectarFacebook({ abierto, onCerrar, onTerminado }: { abierto: 
   const iniciar = async () => {
     setError(null); setPaso('conectando')
     try {
-      const fb = await cargarSdk()
-      const code = await new Promise<string>((ok, no) => {
-        fb.login((r) => (r.authResponse?.code ? ok(r.authResponse.code) : no(new Error('No se completó la autorización en Facebook.'))),
-          CONFIG_ID ? { config_id: CONFIG_ID, response_type: 'code', override_default_response_type: true } : { scope: PERMISOS, response_type: 'code', override_default_response_type: true })
-      })
-      // redirect_uri vacío (no se omite): el code vino del SDK de JS, atado al
-      // redirect_uri que controla Facebook internamente en el popup, no al
-      // nuestro -- intercambiarlo con cualquier redirect_uri propio lo rechaza.
-      await api('/canales/meta/conectar', { method: 'POST', body: { code, redirect_uri: '' } })
+      const resultado = await loginConCode()
+      if (!resultado) { setPaso('inicio'); return }
+      await api('/canales/meta/conectar', { method: 'POST', body: { code: resultado.code, redirect_uri: resultado.redirectUri } })
       const lista = await api<PaginaMeta[]>('/canales/meta/paginas')
       setPaginas(lista)
       setElegidas(new Set(lista.filter((p) => !p.ya_conectada).slice(0, 1).map((p) => p.page_id)))

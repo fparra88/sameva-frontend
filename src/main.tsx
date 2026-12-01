@@ -11,6 +11,7 @@ const PortalLayout = lazy(() => import('./portal/PortalLayout'))
 const Terminos = lazy(() => import('./landing/Legal').then((m) => ({ default: m.Terminos })))
 const Privacidad = lazy(() => import('./landing/Legal').then((m) => ({ default: m.Privacidad })))
 const EliminacionDatos = lazy(() => import('./landing/Legal').then((m) => ({ default: m.EliminacionDatos })))
+const ConectarCallback = lazy(() => import('./portal/ConectarCallback'))
 const Entrar = lazy(() => import('./portal/Acceso').then((m) => ({ default: m.Entrar })))
 const Registro = lazy(() => import('./portal/Acceso').then((m) => ({ default: m.Registro })))
 const Recuperar = lazy(() => import('./portal/Acceso').then((m) => ({ default: m.Recuperar })))
@@ -50,6 +51,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/terminosycondiciones" element={<Terminos />} />
             <Route path="/avisodeprivacidad" element={<Privacidad />} />
             <Route path="/eliminacion-datos" element={<EliminacionDatos />} />
+            <Route path="/conectar/callback" element={<ConectarCallback />} />
             <Route path="/portal/entrar" element={<Entrar />} />
             <Route path="/portal/registro" element={<Registro />} />
             <Route path="/portal/recuperar" element={<Recuperar />} />
