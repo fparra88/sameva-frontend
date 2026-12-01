@@ -36,7 +36,10 @@ export function ConectarFacebook({ abierto, onCerrar, onTerminado }: { abierto: 
         fb.login((r) => (r.authResponse?.code ? ok(r.authResponse.code) : no(new Error('No se completó la autorización en Facebook.'))),
           CONFIG_ID ? { config_id: CONFIG_ID, response_type: 'code', override_default_response_type: true } : { scope: PERMISOS, response_type: 'code', override_default_response_type: true })
       })
-      await api('/canales/meta/conectar', { method: 'POST', body: { code } })
+      // redirect_uri vacío (no se omite): el code vino del SDK de JS, atado al
+      // redirect_uri que controla Facebook internamente en el popup, no al
+      // nuestro -- intercambiarlo con cualquier redirect_uri propio lo rechaza.
+      await api('/canales/meta/conectar', { method: 'POST', body: { code, redirect_uri: '' } })
       const lista = await api<PaginaMeta[]>('/canales/meta/paginas')
       setPaginas(lista)
       setElegidas(new Set(lista.filter((p) => !p.ya_conectada).slice(0, 1).map((p) => p.page_id)))
