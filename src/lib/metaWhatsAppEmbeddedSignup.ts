@@ -41,6 +41,10 @@ export async function conectarWhatsAppEmbeddedSignup(modo: ModoConexionMeta = 's
     }
 
     function alRecibirMensaje(evento: MessageEvent) {
+      // DEBUG temporal: para ver exactamente qué manda Meta (origen y payload)
+      // cuando el popup se cierra sin que resolvamos la promesa.
+      // eslint-disable-next-line no-console
+      console.log('[WA_EMBEDDED_SIGNUP debug] message recibido', { origin: evento.origin, data: evento.data })
       if (terminado) return
       // El SDK manda este evento desde facebook.com, nunca desde nuestro origen.
       if (evento.origin !== 'https://www.facebook.com' && evento.origin !== 'https://web.facebook.com') return
@@ -73,9 +77,11 @@ export async function conectarWhatsAppEmbeddedSignup(modo: ModoConexionMeta = 's
     }, TIMEOUT_MS)
 
     fb.login(
-      () => {
+      (respuesta) => {
         // La respuesta real llega por el evento `message` de arriba; este
         // callback del SDK solo confirma que el diálogo se cerró.
+        // eslint-disable-next-line no-console
+        console.log('[WA_EMBEDDED_SIGNUP debug] FB.login callback', respuesta)
       },
       {
         config_id: WA_CONFIG_ID,
