@@ -1,4 +1,4 @@
-import { ArrowLeft, ChatText, Microphone, Paperclip, Robot, SidebarSimple, User, Warning, X } from '@phosphor-icons/react'
+import { ArrowLeft, ChatText, FilePdf, Microphone, Paperclip, Robot, SidebarSimple, User, Warning, X } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { CanalBadge, Spinner } from '../../components'
@@ -8,6 +8,7 @@ import type { ConversacionDetalle, EstadoConversacion, Mensaje } from '../../lib
 import type { Carga } from '../../lib/useApi'
 import { ACEPTA, AdjuntoVista, errorArchivo, esImagen, tamano } from './Adjuntos'
 import { EnviarPlantilla } from './EnviarPlantilla'
+import { NuevaCotizacion } from './NuevaCotizacion'
 
 function Burbuja({ m, conversacionId }: { m: Mensaje; conversacionId: string }) {
   const cliente = m.role === 'user'
@@ -51,12 +52,13 @@ export function Hilo({ carga, onCambio, onFicha, fichaAbierta, puedeTomar }: {
   const [archivo, setArchivo] = useState<File | null>(null)
   const [vista, setVista] = useState<string | null>(null)
   const [plantilla, setPlantilla] = useState(false)
+  const [cotizacion, setCotizacion] = useState(false)
   const selector = useRef<HTMLInputElement>(null)
   const c = carga.datos
   const total = c?.mensajes.length ?? 0
 
   useEffect(() => { fin.current?.scrollIntoView({ block: 'end' }) }, [total, c?.id])
-  useEffect(() => { setTexto(''); setFallo(null); setArchivo(null); setPlantilla(false) }, [c?.id])
+  useEffect(() => { setTexto(''); setFallo(null); setArchivo(null); setPlantilla(false); setCotizacion(false) }, [c?.id])
   // Miniatura local del archivo elegido (se libera al cambiarlo o quitarlo).
   useEffect(() => {
     if (!archivo || !esImagen(archivo.name)) { setVista(null); return }
@@ -172,6 +174,10 @@ export function Hilo({ carga, onCambio, onFicha, fichaAbierta, puedeTomar }: {
               <button type="button" onClick={() => setPlantilla(true)} disabled={enviando} aria-label="Enviar plantilla" title="Enviar plantilla aprobada"
                 className={`btn-ghost size-11 shrink-0 px-0 ${ventanaCerrada ? 'text-primary' : ''}`}><ChatText size={20} aria-hidden /></button>
             )}
+            {esWhatsapp && (
+              <button type="button" onClick={() => setCotizacion(true)} disabled={ventanaCerrada || enviando} aria-label="Enviar cotización en PDF" title="Enviar cotización en PDF"
+                className="btn-ghost size-11 shrink-0 px-0"><FilePdf size={20} aria-hidden /></button>
+            )}
             <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={1} maxLength={archivo ? 1024 : 4000} aria-label={archivo ? 'Leyenda del archivo' : 'Escribir mensaje'}
               placeholder={archivo ? 'Leyenda (opcional)…' : 'Escribe una respuesta…'} disabled={ventanaCerrada}
               onPaste={(e) => { const f = [...e.clipboardData.files][0]; if (f) { e.preventDefault(); elegir(f) } }}
@@ -188,6 +194,10 @@ export function Hilo({ carga, onCambio, onFicha, fichaAbierta, puedeTomar }: {
       {esWhatsapp && humano && (
         <EnviarPlantilla conversacionId={c.id} abierto={plantilla} onCerrar={() => setPlantilla(false)}
           onEnviada={() => { setPlantilla(false); onCambio() }} />
+      )}
+      {esWhatsapp && humano && (
+        <NuevaCotizacion conversacionId={c.id} clienteNombre={c.usuario_nombre ?? ''} abierto={cotizacion} onCerrar={() => setCotizacion(false)}
+          onEnviada={() => { setCotizacion(false); onCambio() }} />
       )}
     </section>
   )

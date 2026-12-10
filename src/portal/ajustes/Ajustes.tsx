@@ -4,13 +4,14 @@ import { esDeNegocio, esGerencia } from '../../lib/roles'
 import { Cobros } from '../cobros/Cobros'
 import { Suscripcion } from '../suscripcion/Suscripcion'
 import { BorrarCuenta } from './BorrarCuenta'
+import { PlantillaCotizacion } from './cotizacion/PlantillaCotizacion'
 import { Negocio } from './Negocio'
 import { SolicitudesSoporte } from '../soporte/SolicitudesSoporte'
 import { Perfil } from './Perfil'
 import { Plantillas } from './plantillas/Plantillas'
 import { Usuarios } from './Usuarios'
 
-type Vista = 'perfil' | 'negocio' | 'plantillas' | 'usuarios' | 'suscripcion' | 'cobros' | 'soporte' | 'cuenta'
+type Vista = 'perfil' | 'negocio' | 'plantillas' | 'cotizacion' | 'usuarios' | 'suscripcion' | 'cobros' | 'soporte' | 'cuenta'
 
 /**
  * Ajustes: tu perfil y apariencia (todos), las plantillas de WhatsApp (negocio; escribir solo owner/superadmin),
@@ -25,6 +26,8 @@ export default function Ajustes() {
     ...(gerencia ? [{ id: 'negocio' as const, etiqueta: 'Negocio' }] : []),
     // Plantillas de WhatsApp: member las ve (atiende la Bandeja), pero solo owner/superadmin crean o borran.
     ...(esDeNegocio(usuario) ? [{ id: 'plantillas' as const, etiqueta: 'Plantillas' }] : []),
+    // Cotización en PDF: member la ve; solo owner/superadmin la cambian (lo decide la pantalla y la API).
+    ...(esDeNegocio(usuario) ? [{ id: 'cotizacion' as const, etiqueta: 'Cotización PDF' }] : []),
     ...(gerencia ? [{ id: 'usuarios' as const, etiqueta: 'Usuarios' }] : []),
     ...(esDeNegocio(usuario) ? [{ id: 'suscripcion' as const, etiqueta: 'Suscripción' }] : []),
     ...(gerencia ? [{ id: 'cobros' as const, etiqueta: 'Cobros' }] : []),
@@ -35,7 +38,7 @@ export default function Ajustes() {
   const vista = vistas.some((v) => v.id === pedida) ? (pedida as Vista) : 'perfil'
 
   return (
-    <div className={`mx-auto w-full px-4 pb-32 pt-8 sm:px-8 ${vista === 'suscripcion' ? 'max-w-5xl' : 'max-w-3xl'}`}>
+    <div className={`mx-auto w-full px-4 pb-32 pt-8 sm:px-8 ${vista === 'suscripcion' ? 'max-w-5xl' : vista === 'cotizacion' ? 'max-w-6xl' : 'max-w-3xl'}`}>
       <div className="mb-5">
         <h1 className="text-2xl font-bold sm:text-3xl">Ajustes</h1>
         <p className="mt-1 text-ink-muted">{gerencia ? 'Tu perfil, tu equipo, tu plan y tus cobros.' : 'Tu perfil y la apariencia del portal.'}</p>
@@ -54,6 +57,7 @@ export default function Ajustes() {
       {vista === 'perfil' && <Perfil />}
       {vista === 'negocio' && <Negocio />}
       {vista === 'plantillas' && <Plantillas />}
+      {vista === 'cotizacion' && <PlantillaCotizacion />}
       {vista === 'usuarios' && <Usuarios />}
       {vista === 'suscripcion' && <Suscripcion />}
       {vista === 'cobros' && <Cobros />}

@@ -692,3 +692,51 @@ export interface PlantillaCrearIn {
   pie?: string | null
   botones: BotonPlantillaIn[]
 }
+
+/** Plantilla de cotización del negocio (GET/PUT /cotizaciones/plantilla). Solo valores: el HTML vive en el servidor. */
+export type DisenoCotizacion = 'clasico' | 'moderno'
+export type FuenteCotizacion = 'sans' | 'serif' | 'moderna'
+export type IvaModo = 'agregar' | 'incluido' | 'sin_iva'
+export interface PlantillaCotizacionDatos {
+  diseno: DisenoCotizacion
+  color_primario: string
+  color_secundario: string
+  fuente: FuenteCotizacion
+  razon_social: string
+  rfc: string
+  direccion: string
+  telefono: string
+  correo: string
+  sitio_web: string
+  condiciones: string
+  pie: string
+  vigencia_dias: number
+  iva_modo: IvaModo
+  /** Decimal: llega como texto. */
+  tasa_iva: string | number
+  moneda: 'MXN' | 'USD'
+  prefijo_folio: string
+}
+export interface PlantillaCotizacion extends PlantillaCotizacionDatos {
+  tiene_logo: boolean
+  logo_version: string | null
+  actualizado_en: string | null
+}
+
+export interface Cotizacion {
+  id: string
+  folio: string
+  conversation_id: string | null
+  user_id: string | null
+  cliente_nombre: string
+  emitida_por: string | null
+  emitida_por_nombre: string | null
+  emitida_por_agente: boolean
+  moneda: string
+  subtotal: string
+  iva: string
+  total: string
+  vigencia_hasta: string
+  estado: 'emitida' | 'enviada'
+  created_at: string
+}
