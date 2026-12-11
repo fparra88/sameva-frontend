@@ -11,6 +11,7 @@ import { EscenarioCanales } from './EscenarioCanales'
 import { FAQ, PAQUETES_CREDITOS, UBICACION, formatoMXN, waLink } from '../lib/contenido'
 import { HERRAMIENTAS, topesPlan } from '../lib/planes'
 import type { PlanPublico } from '../lib/tipos'
+import { LISTA_PILARES } from '../seo/contenido/pilares'
 import { useApi } from '../lib/useApi'
 
 function Encabezado({ eyebrow, titulo, children, id }: { eyebrow?: string; titulo: ReactNode; children?: ReactNode; id: string }) {
@@ -461,12 +462,17 @@ export function Footer() {
           </p>
         </div>
         <nav aria-label="Pie de página" className="grid grid-cols-2 gap-x-12 gap-y-2 text-sm">
-          <a href="#canales" className="text-ink-muted hover:text-ink">Canales</a>
+          <a href="/#canales" className="text-ink-muted hover:text-ink">Canales</a>
           <Link to="/portal/entrar" className="text-ink-muted hover:text-ink">Iniciar sesión</Link>
-          <a href="#precios" className="text-ink-muted hover:text-ink">Precios</a>
+          <a href="/#precios" className="text-ink-muted hover:text-ink">Precios</a>
           <Link to="/portal/registro" className="text-ink-muted hover:text-ink">Crear cuenta</Link>
-          <a href="#preguntas" className="text-ink-muted hover:text-ink">Preguntas</a>
-          <a href="#contacto" className="text-ink-muted hover:text-ink">Contacto</a>
+          <a href="/#preguntas" className="text-ink-muted hover:text-ink">Preguntas</a>
+          <a href="/#contacto" className="text-ink-muted hover:text-ink">Contacto</a>
+        </nav>
+        <nav aria-label="Soluciones" className="grid gap-y-2 text-sm">
+          <p className="font-semibold text-ink">Soluciones</p>
+          {LISTA_PILARES.map((p) => <Link key={p.slug} to={p.ruta} className="text-ink-muted hover:text-ink">{p.nombre}</Link>)}
+          <Link to="/casos-de-uso" className="text-ink-muted hover:text-ink">Casos de uso</Link>
         </nav>
       </div>
       <div className="container-page mt-10 flex flex-col gap-2 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between">

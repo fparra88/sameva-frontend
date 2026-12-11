@@ -16,10 +16,16 @@ ARG VITE_API_URL=""
 ARG VITE_META_APP_ID=""
 ARG VITE_META_CONFIG_ID=""
 ARG VITE_META_WA_CONFIG_ID=""
+# Dominio público del sitio (canonical, sitemap, Open Graph, JSON-LD). Sin barra final.
+ARG VITE_SITIO_URL="https://operativai.mx"
+# Enlace (https) del botón flotante de WhatsApp Business. Vacío = número de ventas de src/lib/contenido.ts.
+ARG VITE_WHATSAPP_NEGOCIO_URL=""
 ENV VITE_API_URL=$VITE_API_URL \
     VITE_META_APP_ID=$VITE_META_APP_ID \
     VITE_META_CONFIG_ID=$VITE_META_CONFIG_ID \
-    VITE_META_WA_CONFIG_ID=$VITE_META_WA_CONFIG_ID
+    VITE_META_WA_CONFIG_ID=$VITE_META_WA_CONFIG_ID \
+    VITE_SITIO_URL=$VITE_SITIO_URL \
+    VITE_WHATSAPP_NEGOCIO_URL=$VITE_WHATSAPP_NEGOCIO_URL
 
 COPY . .
 RUN npm run build
@@ -35,7 +41,7 @@ server {
   index index.html;
 
   gzip on;
-  gzip_types text/css application/javascript application/json image/svg+xml;
+  gzip_types text/css application/javascript application/json image/svg+xml application/xml text/plain;
 
   # Assets con hash: caché larga.
   location /assets/ {
@@ -43,10 +49,22 @@ server {
     try_files $uri =404;
   }
 
-  # SPA: cualquier ruta cae en index.html (sin caché para tomar nuevos despliegues).
+  # Imágenes propias (sin hash en el nombre): caché de 7 días.
+  location /imagenes/ {
+    add_header Cache-Control "public, max-age=604800";
+    try_files $uri =404;
+  }
+
+  # Generados en el build (scripts/prerender.mjs).
+  location = /robots.txt { add_header Cache-Control "public, max-age=3600"; try_files $uri =404; }
+  location = /sitemap.xml { add_header Cache-Control "public, max-age=3600"; default_type application/xml; try_files $uri =404; }
+
+  # Páginas públicas prerenderizadas: /whatsapp-ia -> whatsapp-ia.html (sin barra final; con barra se redirige).
+  # Cualquier otra ruta (portal, gerencia...) cae en _app.html: la SPA vacía y con noindex.
   location / {
+    rewrite ^/(.+)/$ /$1 permanent;
     add_header Cache-Control "no-cache";
-    try_files $uri $uri/ /index.html;
+    try_files $uri $uri.html $uri/ /_app.html;
   }
 }
 EOF

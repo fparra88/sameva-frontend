@@ -73,7 +73,7 @@ export function EscenarioPortal() {
             </div>
           </div>
 
-          <img className="pt-dex" src="/imagenes/dex-portal.png" alt="" width={290} height={250} />
+          <img className="pt-dex" src="/imagenes/dex-portal.webp" alt="" width={290} height={250} loading="lazy" decoding="async" />
           <div className="pt-dextag"><i></i>Dex · tu agente IA</div>
 
           <div className="pt-glass pt-agenda pt-float">

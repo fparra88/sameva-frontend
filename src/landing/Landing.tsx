@@ -1,4 +1,5 @@
 import { Hero } from './Hero'
+import { SeccionSoluciones } from '../seo/paginas'
 import { Navbar } from './Navbar'
 import { Canales, Caso, ComoFunciona, Contacto, Footer, Operacion, Portal, Precios, Preguntas } from './Secciones'
 
@@ -17,6 +18,7 @@ export default function Landing() {
         <Portal />
         <Caso />
         <Precios />
+        <SeccionSoluciones />
         <Preguntas />
         <Contacto />
       </main>

@@ -4,12 +4,13 @@ import { Link } from 'react-router-dom'
 import { Logo } from '../components'
 import { useAuth } from '../lib/auth'
 
+// Anclas con «/#»: funcionan igual desde la landing y desde las páginas de contenido (/whatsapp-ia, etc.).
 const LINKS = [
-  { href: '#canales', label: 'Canales' },
-  { href: '#como-funciona', label: 'Cómo funciona' },
-  { href: '#portal', label: 'Portal' },
-  { href: '#precios', label: 'Precios' },
-  { href: '#preguntas', label: 'Preguntas' },
+  { href: '/#canales', label: 'Canales' },
+  { href: '/#como-funciona', label: 'Cómo funciona' },
+  { href: '/#portal', label: 'Portal' },
+  { href: '/#precios', label: 'Precios' },
+  { href: '/#preguntas', label: 'Preguntas' },
 ]
 
 export function Navbar() {
@@ -27,6 +28,9 @@ export function Navbar() {
               <a href={l.href} className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-ink-muted transition hover:bg-primary-soft hover:text-ink">{l.label}</a>
             </li>
           ))}
+          <li>
+            <Link to="/casos-de-uso" className="whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium text-ink-muted transition hover:bg-primary-soft hover:text-ink">Casos de uso</Link>
+          </li>
         </ul>
         <div className="hidden items-center gap-2 lg:flex">
           {dentro ? (
@@ -57,6 +61,9 @@ export function Navbar() {
                 <a href={l.href} onClick={() => setAbierto(false)} className="block rounded-lg px-2 py-3 font-medium text-ink">{l.label}</a>
               </li>
             ))}
+            <li>
+              <Link to="/casos-de-uso" onClick={() => setAbierto(false)} className="block rounded-lg px-2 py-3 font-medium text-ink">Casos de uso</Link>
+            </li>
             <li className="mt-2 grid grid-cols-2 gap-2">
               {dentro ? (
                 <Link to="/portal" className="btn-primary col-span-2">Ir a mi portal</Link>

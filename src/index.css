@@ -94,3 +94,10 @@ h1, h2, h3, h4 { @apply font-display; letter-spacing: -0.02em; line-height: 1.15
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Botón flotante de WhatsApp (landing y páginas públicas). */
+.wa-flotante { position: fixed; z-index: 45; right: max(1rem, env(safe-area-inset-right, 0px)); bottom: max(1rem, env(safe-area-inset-bottom, 0px)); display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 9999px; background: #25d366; color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.25); transition: transform .2s; }
+.wa-flotante:hover { transform: scale(1.08); }
+.wa-flotante::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #25d366; opacity: .55; animation: wa-pulso 2s ease-out infinite; z-index: -1; }
+@keyframes wa-pulso { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(1.7); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .wa-flotante::before { animation: none; opacity: 0; } .wa-flotante { transition: none; } }

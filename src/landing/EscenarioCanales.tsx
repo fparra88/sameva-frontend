@@ -68,7 +68,7 @@ export function EscenarioCanales() {
       <animateTransform attributeName="transform" type="scale" values="1;1.08;1;1.05;1" keyTimes="0;0.15;0.3;0.45;1" dur="1.4s" repeatCount="indefinite"></animateTransform>
       <circle r="54" fill="#FFFFFF" stroke="#48CDEB" strokeWidth="4"></circle>
       <clipPath id="owlclip"><circle r="50"></circle></clipPath>
-      <image href="/imagenes/agente-dex.png" x="-60" y="-58" width="108" height="108" clipPath="url(#owlclip)"></image>
+      <image href="/imagenes/agente-dex.webp" x="-60" y="-58" width="108" height="108" clipPath="url(#owlclip)"></image>
       </g>
       </g>
       </svg>

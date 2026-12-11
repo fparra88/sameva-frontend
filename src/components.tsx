@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 export function Logo({ className = '' }: { className?: string }) {
   return (
     <Link to="/" className={`inline-flex items-center ${className}`} aria-label="OperativAI, inicio">
-      <img src="/imagenes/OperativAI-logo.png" alt="OperativAI" width={1718} height={436} className="h-9 w-auto sm:h-10" />
+      <img src="/imagenes/OperativAI-logo.webp" alt="OperativAI" width={1718} height={436} decoding="async" className="h-9 w-auto sm:h-10" />
     </Link>
   )
 }
