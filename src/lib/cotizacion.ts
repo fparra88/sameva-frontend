@@ -1,5 +1,5 @@
 import { api } from './api'
-import type { IvaModo, PlantillaCotizacionDatos } from './tipos'
+import type { Cotizacion, CotizacionDetalle, IvaModo, PlantillaCotizacionDatos } from './tipos'
 
 /** Topes que aplica la API (services/cotizaciones.py). */
 export const LOGO_MAX_PX = 1200
@@ -79,3 +79,25 @@ export async function abrirPdf(promesa: Promise<Blob>): Promise<void> {
 }
 
 export const pdfCotizacion = (id: string) => api<Blob>(`/cotizaciones/${id}/pdf`, { blob: true })
+
+/** Vuelve a mandar por WhatsApp el MISMO PDF (mismo folio). La conversación debe ser del mismo cliente. */
+export const reenviarCotizacion = (conversacionId: string, cotizacionId: string) =>
+  api<{ cotizacion: Cotizacion }>(`/conversaciones/${conversacionId}/cotizaciones/${cotizacionId}/reenviar`, { method: 'POST' })
+
+export const detalleCotizacion = (id: string) => api<CotizacionDetalle>(`/cotizaciones/${id}`)
+
+/** "2026-12-30" → "30 dic 2026". Las fechas sin hora se leen como locales: con `new Date('2026-12-30')` (UTC) saldría un día antes. */
+export function fechaVigencia(fecha: string): string {
+  const d = new Date(`${fecha}T00:00:00`)
+  return Number.isNaN(d.getTime()) ? fecha : d.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
+export const fechaEmision = (iso: string) =>
+  new Date(iso).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
+
+/** Partidas de una cotización ya emitida, listas para armar una nueva («Duplicar como nueva»). */
+export const partidasABorrador = (d: CotizacionDetalle): PartidaBorrador[] =>
+  d.partidas.map((p) => ({ descripcion: p.descripcion, cantidad: String(Number(p.cantidad)), precio_unitario: String(Number(p.precio_unitario)) }))
+
+export const quienEmitio = (c: Pick<Cotizacion, 'emitida_por_agente' | 'emitida_por_nombre'>) =>
+  c.emitida_por_agente ? 'Agente de IA' : (c.emitida_por_nombre ?? 'Equipo')

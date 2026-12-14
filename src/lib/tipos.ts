@@ -739,4 +739,52 @@ export interface Cotizacion {
   vigencia_hasta: string
   estado: 'emitida' | 'enviada'
   created_at: string
+  /** Calculada por la API con el día de hoy en la zona del negocio. */
+  vencida: boolean
+  /** Veces que se ha enviado al cliente (primer envío + reenvíos). */
+  envios: number
+}
+
+export interface PartidaCotizacionDetalle {
+  orden: number
+  descripcion: string
+  cantidad: string
+  precio_unitario: string
+  importe: string
+}
+
+export interface EnvioCotizacion {
+  id: string
+  created_at: string
+  por_agente: boolean
+  enviado_por_nombre: string | null
+}
+
+/** GET /cotizaciones/{id}: la cotización con sus partidas y cada envío. */
+export interface CotizacionDetalle extends Cotizacion {
+  notas: string
+  iva_modo: IvaModo
+  tasa_iva: string
+  partidas: PartidaCotizacionDetalle[]
+  historial_envios: EnvioCotizacion[]
+}
+
+// ---------- Avisos de cita por WhatsApp (GET /avisos-cita/config) ----------
+export type EstadoPlantillaAviso = 'NO_CREADA' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'PAUSED' | 'DISABLED'
+
+export interface FuncionAviso {
+  tipo: 'recordatorio' | 'cancelacion'
+  nombre: string
+  texto: string
+  activa: boolean
+  estado_plantilla: EstadoPlantillaAviso
+  motivo_rechazo: string | null
+}
+
+export interface ConfigAvisos {
+  oferta: 'pendiente' | 'aceptada' | 'rechazada'
+  calendario_activo: boolean
+  numero_emisor_ok: boolean
+  funciones: FuncionAviso[]
+  mensaje: string | null
 }

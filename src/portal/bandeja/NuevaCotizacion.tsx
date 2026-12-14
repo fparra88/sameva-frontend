@@ -19,9 +19,11 @@ const valida = (p: PartidaBorrador) =>
  * Armar una cotización y mandarla como PDF por WhatsApp a la persona de esta conversación. El PDF sale con la
  * plantilla del negocio (Ajustes → Cotización PDF). Los totales de aquí son una guía: el servidor los recalcula.
  */
-export function NuevaCotizacion({ conversacionId, clienteNombre, abierto, onCerrar, onEnviada }: {
+export function NuevaCotizacion({ conversacionId, clienteNombre, partidasIniciales, abierto, onCerrar, onEnviada }: {
   conversacionId: string
   clienteNombre: string
+  /** Para «Duplicar como nueva»: parte de estas partidas (el folio siempre es nuevo). */
+  partidasIniciales?: PartidaBorrador[]
   abierto: boolean
   onCerrar: () => void
   onEnviada: (c: Cotizacion) => void
@@ -35,8 +37,8 @@ export function NuevaCotizacion({ conversacionId, clienteNombre, abierto, onCerr
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (abierto) { setPartidas([{ ...VACIA }]); setCliente(clienteNombre); setNotas(''); setError(null) }
-  }, [abierto, clienteNombre])
+    if (abierto) { setPartidas(partidasIniciales?.length ? partidasIniciales.map((p) => ({ ...p })) : [{ ...VACIA }]); setCliente(clienteNombre); setNotas(''); setError(null) }
+  }, [abierto, clienteNombre, partidasIniciales])
 
   const pl = plantilla.datos
   const t = calcularTotales(partidas, pl?.iva_modo ?? 'agregar', Number(pl?.tasa_iva ?? 16))

@@ -1,5 +1,5 @@
 import {
-  CalendarBlank, Funnel, Gear, Plugs, Robot, SignOut, Tray, Wrench, type Icon,
+  CalendarBlank, FileText, Funnel, Gear, Plugs, Robot, SignOut, Tray, Wrench, type Icon,
 } from '@phosphor-icons/react'
 import { Navigate, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Spinner } from '../components'
@@ -8,6 +8,7 @@ import { esDeNegocio, esProveedor } from '../lib/roles'
 import { useTema } from '../lib/tema'
 import { AlertasProvider } from '../lib/alertas'
 import { TiempoRealProvider } from '../lib/tiempoReal'
+import { BannerOfertaAvisos } from './agenda/BannerOfertaAvisos'
 import { Campana } from './Campana'
 import { ReportarProblema } from './ReportarProblema'
 import { BannerSoporte } from './soporte/BannerSoporte'
@@ -21,6 +22,7 @@ interface Seccion { to: string; label: string; Icono: Icon; roles: 'negocio' | '
 export const NAV: Seccion[] = [
   { to: '/portal/bandeja', label: 'Bandeja', Icono: Tray, roles: 'operativo' },
   { to: '/portal/embudo', label: 'Embudo', Icono: Funnel, roles: 'negocio' },
+  { to: '/portal/cotizaciones', label: 'Cotizaciones', Icono: FileText, roles: 'operativo' },
   { to: '/portal/agenda', label: 'Agenda', Icono: CalendarBlank, roles: 'todos' },
   { to: '/portal/agente', label: 'Agente', Icono: Robot, roles: 'negocio' },
   { to: '/portal/canales', label: 'Canales', Icono: Plugs, roles: 'negocio' },
@@ -60,6 +62,7 @@ export default function PortalLayout() {
       <BannerSolicitudSoporte />
       <BannerPrueba />
       <BannerLimiteIa />
+      <BannerOfertaAvisos />
       <main id="contenido" className="min-h-dvh">
         <Outlet />
       </main>

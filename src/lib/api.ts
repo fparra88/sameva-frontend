@@ -134,6 +134,8 @@ export interface UsuarioOut {
   nombres: string | null
   perfil_completo: boolean
   onboarding_pendiente: boolean
+  /** Calendario activo y la oferta de avisos de cita (recordatorio/cancelación) sin responder. */
+  oferta_avisos_cita_pendiente?: boolean
 }
 
 export interface VerificacionPendienteOut { email: string; expira_en_minutos: number; reenviar_en_segundos: number }

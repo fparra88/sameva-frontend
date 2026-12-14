@@ -7,6 +7,7 @@ import { aInputLocal, dinero, etiquetaEtapa, fechaCorta, hora, iniciales, nombre
 import { esDeNegocio, esGerencia } from '../../lib/roles'
 import type { Asignable, ConversacionDetalle, EstadoConversacion, HistorialLead, Lead, Vendedor } from '../../lib/tipos'
 import { useApi } from '../../lib/useApi'
+import { CotizacionesContacto } from '../cotizaciones/CotizacionesContacto'
 
 function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -122,6 +123,8 @@ export function FichaCrm({ conversacion, tenantId, crmActivo, onCambio, onCerrar
             {conversacion.asignacion_nota && <p className="mt-1.5 text-xs text-ink-muted">{conversacion.asignacion_nota}</p>}
           </Seccion>
         )}
+
+        <CotizacionesContacto userId={userId} conversacionId={conversacion.id} canal={conversacion.channel_type} />
 
         {!crmActivo ? (
           <Seccion titulo="Embudo de ventas">

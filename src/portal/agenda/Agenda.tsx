@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth'
 import { esGerencia, esProveedor } from '../../lib/roles'
 import { Aviso } from '../ui'
 import { Auditoria } from './Auditoria'
+import { AvisosCita } from './AvisosCita'
 import { Corte } from './Corte'
 import { Dia } from './Dia'
 import { Proveedores } from './Proveedores'
@@ -17,6 +18,7 @@ const VISTAS = [
   { id: 'dia', etiqueta: 'Día', roles: 'todos' },
   { id: 'proveedores', etiqueta: 'Proveedores', roles: 'todos' },
   { id: 'servicios', etiqueta: 'Servicios', roles: 'negocio' },
+  { id: 'avisos', etiqueta: 'Avisos', roles: 'negocio' },
   { id: 'corte', etiqueta: 'Corte diario', roles: 'negocio' },
   { id: 'auditoria', etiqueta: 'Auditoría', roles: 'negocio' },
 ] as const
@@ -26,7 +28,7 @@ type Vista = (typeof VISTAS)[number]['id']
 /**
  * Agenda: calendario de citas (reservas) del negocio. Vistas: Día (grilla por
  * proveedor), Proveedores (horarios, descansos, días libres), Servicios,
- * Corte diario y Auditoría. El proveedor con cuenta solo ve y maneja lo suyo.
+ * Avisos (recordatorio y cancelación por WhatsApp), Corte diario y Auditoría. El proveedor con cuenta solo ve y maneja lo suyo.
  */
 export default function Agenda() {
   const { usuario } = useAuth()
@@ -84,6 +86,7 @@ export default function Agenda() {
             {vista === 'dia' && <Dia base={cal.base} />}
             {vista === 'proveedores' && <Proveedores base={cal.base} />}
             {vista === 'servicios' && <Servicios base={cal.base} />}
+            {vista === 'avisos' && <AvisosCita />}
             {vista === 'corte' && <Corte base={cal.base} />}
             {vista === 'auditoria' && <Auditoria base={cal.base} />}
           </>
