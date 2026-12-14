@@ -7,7 +7,8 @@ import { ACCEPT_FOTO, FOTO_MAX_PX, FotoInvalida, iniciales, prepararFoto, useFot
 import { guardarTema, useTema } from '../../lib/tema'
 import type { CampoPerfil, GeneroPerfil, Perfil as PerfilT } from '../../lib/tipos'
 import { useApi } from '../../lib/useApi'
-import { Aviso } from '../ui'
+import { Aviso, Dialogo } from '../ui'
+import { PreferenciasCorreo } from './PreferenciasCorreo'
 
 const GENEROS: { valor: GeneroPerfil; etiqueta: string }[] = [
   { valor: 'femenino', etiqueta: 'Femenino' },
@@ -60,6 +61,10 @@ export function Perfil() {
   const [nacimiento, setNacimiento] = useState('')
   const [genero, setGenero] = useState<GeneroPerfil | ''>('')
   const [empresa, setEmpresa] = useState('')
+  const [confirmando, setConfirmando] = useState(false)
+  const [guardandoNegocio, setGuardandoNegocio] = useState(false)
+  const [errorNegocio, setErrorNegocio] = useState<string | null>(null)
+  const [avisoNegocio, setAvisoNegocio] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -78,9 +83,27 @@ export function Perfil() {
   const errores = {
     nombres: errorNombre(nombres), paterno: errorNombre(paterno), materno: errorNombre(materno),
     nacimiento: nacimiento && nacimiento > fechaMaxima() ? `Debes tener al menos ${EDAD_MINIMA} años` : null,
-    empresa: empresa.trim().length > 255 ? 'Máximo 255 caracteres' : null,
   }
   const hayErrores = Object.values(errores).some(Boolean)
+
+  const esOwner = usuario?.role === 'owner' && !usuario.impersonado_por
+  const nombreNegocio = empresa.trim()
+  const errorEmpresa = nombreNegocio.length > 0 && nombreNegocio.length < 2 ? 'Mínimo 2 caracteres' : nombreNegocio.length > 255 ? 'Máximo 255 caracteres' : null
+  const negocioCambio = nombreNegocio.length >= 2 && nombreNegocio !== (p?.empresa ?? '')
+
+  const pedirConfirmacion = (e: FormEvent) => {
+    e.preventDefault()
+    if (esOwner && negocioCambio && !errorEmpresa) setConfirmando(true)
+  }
+  const cambiarNegocio = async () => {
+    setGuardandoNegocio(true); setErrorNegocio(null); setAvisoNegocio(null)
+    try {
+      await api<PerfilT>('/perfil/negocio', { method: 'PUT', body: { nombre: nombreNegocio } })
+      setAvisoNegocio('Nombre del negocio actualizado.')
+      perfil.recargar(true); void recargarUsuario()
+    } catch (err) { setErrorNegocio(err instanceof ApiError ? err.message : 'No se pudo cambiar el nombre del negocio.') }
+    finally { setGuardandoNegocio(false); setConfirmando(false) }
+  }
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault()
@@ -89,7 +112,7 @@ export function Perfil() {
     try {
       const g = await api<PerfilT>('/perfil', { method: 'PUT', body: {
         nombres: nulo(nombres), apellido_paterno: nulo(paterno), apellido_materno: nulo(materno),
-        fecha_nacimiento: nacimiento || null, genero: genero || null, empresa: nulo(empresa),
+        fecha_nacimiento: nacimiento || null, genero: genero || null,
       } })
       setAviso(g.completo ? 'Perfil guardado.' : 'Guardado. Todavía faltan algunos datos para completar tu perfil.')
       perfil.recargar(true); void recargarUsuario()
@@ -164,11 +187,36 @@ export function Perfil() {
             </select>
           </Campo>
         </div>
-        <Campo id="empresa" etiqueta="Empresa" hint="opcional" error={errores.empresa}><input id="empresa" className="field" value={empresa} onChange={(e) => setEmpresa(e.target.value)} autoComplete="organization" maxLength={255} disabled={guardando} /></Campo>
         {error && <Aviso tipo="error">{error}</Aviso>}
         {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
         <div className="flex justify-end"><button type="submit" className="btn-primary" disabled={hayErrores || guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button></div>
       </form>
+
+      <form onSubmit={pedirConfirmacion} noValidate className="card space-y-4 p-5" aria-labelledby="negocio-t">
+        <header>
+          <h2 id="negocio-t" className="font-semibold">Nombre del negocio</h2>
+          <p className="text-sm text-ink-muted">
+            {esOwner ? 'Es el nombre que ve todo tu equipo y el que usa el agente con tus clientes. Al cambiarlo se actualiza en toda la plataforma.' : 'Solo el dueño del negocio puede cambiarlo.'}
+          </p>
+        </header>
+        <Campo id="empresa" etiqueta="Negocio" error={errorEmpresa}>
+          <input id="empresa" className="field" value={empresa} onChange={(e) => setEmpresa(e.target.value)} autoComplete="organization" maxLength={255} disabled={!esOwner || guardandoNegocio} readOnly={!esOwner} />
+        </Campo>
+        {errorNegocio && <Aviso tipo="error">{errorNegocio}</Aviso>}
+        {avisoNegocio && <Aviso tipo="ok">{avisoNegocio}</Aviso>}
+        {esOwner && <div className="flex justify-end"><button type="submit" className="btn-primary" disabled={!negocioCambio || !!errorEmpresa || guardandoNegocio}>Cambiar nombre</button></div>}
+      </form>
+
+      <Dialogo abierto={confirmando} titulo="Cambiar el nombre del negocio" onCerrar={() => setConfirmando(false)} ocupado={guardandoNegocio}>
+        <p className="mt-3 text-sm">¿Estás seguro de cambiar el nombre a «{empresa.trim()}»?</p>
+        <p className="mt-1 text-sm text-ink-muted">Se actualizará para todo tu equipo y en los mensajes del agente.</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <button type="button" className="btn-ghost" disabled={guardandoNegocio} onClick={() => setConfirmando(false)}>Cancelar</button>
+          <button type="button" className="btn-primary" disabled={guardandoNegocio} onClick={() => void cambiarNegocio()}>{guardandoNegocio ? 'Guardando…' : 'Sí, cambiar'}</button>
+        </div>
+      </Dialogo>
+
+      <PreferenciasCorreo />
 
       <section className="card flex items-center justify-between gap-3 p-5" aria-label="Apariencia">
         <div>

@@ -275,7 +275,10 @@ export interface SolicitudSoporte {
   canal: 'portal' | 'correo' | null; duracion_min: number | null; concede_hasta: string | null
 }
 export interface InfoEnlaceSoporte { tenant_nombre: string; gerente_email: string; motivo: string; estado: EstadoAccesoSoporte; expira_en: string }
-export type EstadoReporte = 'abierto' | 'en_revision' | 'resuelto'
+/** Categoría de correo que la cuenta puede apagar (`GET /preferencias/correo`; solo las de su rol). */
+export interface CategoriaCorreo { id: string; etiqueta: string; descripcion: string; activo: boolean }
+export interface PreferenciasCorreo { categorias: CategoriaCorreo[] }
+export type EstadoReporte ='abierto' | 'en_revision' | 'resuelto'
 /** Reporte de «Reportar un problema» tal como lo ve gerencia. */
 export interface ReporteIncidencia {
   id: string; tenant_id: string | null; nombre_negocio: string | null; email: string
