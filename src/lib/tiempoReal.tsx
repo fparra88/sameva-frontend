@@ -8,6 +8,9 @@ import { useAuth } from './auth'
  *  - mensaje_nuevo            { conversation_id, ...mensaje }
  *  - conversacion_actualizada { conversation_id, status, asignado_a }
  *  - datos_actualizados       { recurso }  (p. ej. "conversaciones", "agenda")
+ * Eventos de TikTok (vista /portal/tiktok, tarea T9; los emite el backend de la spec 002):
+ *  - tiktok_comentario_nuevo        { video_id, comment_id }
+ *  - tiktok_comentario_actualizado  { video_id, comment_id }
  */
 const Ctx = createContext<Socket | null>(null)
 const BASE = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '') || undefined

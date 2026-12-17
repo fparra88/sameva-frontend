@@ -13,6 +13,7 @@ import type {
 import { useApi } from '../../lib/useApi'
 import { Aviso, Chip, Dialogo } from '../ui'
 import { ConectarFacebook } from './ConectarFacebook'
+import { TarjetaTikTok } from './TarjetaTikTok'
 
 const INTERVALO_RETORNO_MS = 3_000
 const ESPERA_RETORNO_MS = 90_000
@@ -318,6 +319,9 @@ export default function Canales() {
             })}
           </section>
         )}
+
+        {/* ---------------- TikTok (comentarios) ---------------- */}
+        {negocio && <TarjetaTikTok />}
       </div>
 
       {/* ---------------- Diálogos ---------------- */}

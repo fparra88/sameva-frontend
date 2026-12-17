@@ -791,3 +791,46 @@ export interface ConfigAvisos {
   funciones: FuncionAviso[]
   mensaje: string | null
 }
+
+// ---------- Canal TikTok (GET /tiktok/estado, spec 002) ----------
+export type SituacionTikTok = 'sin_vincular' | 'pendiente' | 'vinculada' | 'requiere_atencion'
+export type MotivoAtencionTikTok = 'autorizacion_revocada' | 'fallas_sostenidas' | 'webhook_no_registrado'
+
+export interface TikTokSesion {
+  estado: 'pendiente' | 'completada' | 'fallida' | 'cancelada' | 'expirada'
+  /** `vinculada` o `propio` (la cuenta ya era del negocio) cuando la sesión se completó. */
+  resultado: 'vinculada' | 'propio' | null
+  codigo: string | null
+  mensaje: string | null
+}
+
+export interface TikTokCuenta {
+  nombre_visible: string | null
+  agente_activo: boolean
+  vinculada_en: string
+  webhook_registrado: boolean
+}
+
+/** Sin la familia en el plan la API solo manda estas dos claves y ningún dato de cuenta. */
+export interface TikTokEstadoSinPlan {
+  incluido_en_plan: false
+  disponible: boolean
+}
+
+export interface TikTokEstadoConPlan {
+  incluido_en_plan: true
+  disponible: boolean
+  estado: SituacionTikTok
+  /** Texto libre del servidor: se traduce con `MOTIVOS_ATENCION`; uno desconocido cae a un texto genérico. */
+  motivo_atencion: string | null
+  cuenta: TikTokCuenta | null
+  sesion: TikTokSesion | null
+  mensajes_directos: 'pendiente_aprobacion' | 'activos'
+  responder_a_respuestas: boolean
+  max_caracteres_respuesta: number
+}
+
+export type TikTokEstado = TikTokEstadoSinPlan | TikTokEstadoConPlan
+
+export interface TikTokDesconexion { desconectada: boolean; mensaje: string }
+export interface TikTokBorrado { borrado: boolean; conteos: Record<string, number> }

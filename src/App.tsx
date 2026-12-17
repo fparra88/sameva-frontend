@@ -30,6 +30,7 @@ const CobrosConectar = lazy(() => import('./portal/pagos/Retornos').then((m) => 
 const Reenviar = lazy(() => import('./portal/pagos/Retornos').then((m) => ({ default: m.Reenviar })))
 const Bienvenida = lazy(() => import('./portal/bienvenida/Bienvenida'))
 const Canales = lazy(() => import('./portal/canales/Canales'))
+const TikTok = lazy(() => import('./portal/tiktok/TikTok'))
 const GerenciaLayout = lazy(() => import('./gerencia/GerenciaLayout'))
 const Planes = lazy(() => import('./gerencia/Planes'))
 const Negocios = lazy(() => import('./gerencia/Negocios'))
@@ -77,6 +78,7 @@ export default function App() {
               <Route path="pagos/error" element={<PagoError />} />
               <Route path="cobros/conectar" element={<CobrosConectar />} />
               <Route path="canales" element={<Canales />} />
+              <Route path="tiktok" element={<TikTok />} />
               <Route path="bienvenida" element={<Bienvenida />} />
               <Route path="*" element={<Proximamente />} />
             </Route>

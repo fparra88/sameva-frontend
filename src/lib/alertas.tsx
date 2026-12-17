@@ -138,7 +138,7 @@ export function destinoAlerta(a: Pick<Alerta, 'tipo' | 'datos'>): string | null 
     case 'reserva_creada': case 'reserva_cancelada': case 'agenda_reprogramada': case 'aviso_cita_no_enviado':
     case 'avisos_cita_oferta_rechazada': case 'avisos_cita_plantilla_inutilizable':
       return '/portal/agenda'
-    case 'numeros_pausados': case 'numeros_recortados': return '/portal/canales'
+    case 'numeros_pausados': case 'numeros_recortados': case 'tiktok_cuenta_atencion': return '/portal/canales'
     case 'numero_configuracion_incompleta': return '/portal/agente'
     case 'perfil_incompleto': return '/portal/cuenta'
     case 'solicitud_escritura': return '/portal/cuenta?vista=soporte'

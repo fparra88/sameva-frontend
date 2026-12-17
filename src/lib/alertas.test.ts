@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FAMILIAS, FAMILIAS_OPCIONALES } from '../gerencia/Planes'
 import { destinoAlerta } from './alertas'
 import { topesPlan } from './planes'
 
@@ -11,6 +12,7 @@ describe('destinoAlerta()', () => {
   it.each([
     ['reserva_creada', '/portal/agenda'],
     ['numeros_pausados', '/portal/canales'],
+    ['tiktok_cuenta_atencion', '/portal/canales'],
     ['numero_configuracion_incompleta', '/portal/agente'],
     ['perfil_incompleto', '/portal/cuenta'],
     ['solicitud_escritura', '/portal/cuenta?vista=soporte'],
@@ -34,5 +36,13 @@ describe('topesPlan()', () => {
     expect(topesPlan({ max_vendedores: null, max_proveedores: 2, max_leads_mensuales: 5000, creditos_incluidos_mensual: 100 })).toEqual([
       'Vendedores ilimitados', 'Hasta 2 proveedores en la agenda', '100 créditos al mes', '5,000 llamadas de IA al mes',
     ])
+  })
+})
+
+describe('familia tiktok en el formulario de planes', () => {
+  it('está en FAMILIAS y es opcional (un plan nuevo la trae desmarcada)', () => {
+    expect(Object.keys(FAMILIAS)).toContain('tiktok')
+    expect(FAMILIAS.tiktok).toBe('Comentarios de TikTok (el agente responde con 1 crédito por respuesta)')
+    expect(FAMILIAS_OPCIONALES.has('tiktok')).toBe(true)
   })
 })
