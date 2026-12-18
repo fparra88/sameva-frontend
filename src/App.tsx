@@ -31,6 +31,8 @@ const Reenviar = lazy(() => import('./portal/pagos/Retornos').then((m) => ({ def
 const Bienvenida = lazy(() => import('./portal/bienvenida/Bienvenida'))
 const Canales = lazy(() => import('./portal/canales/Canales'))
 const TikTok = lazy(() => import('./portal/tiktok/TikTok'))
+const Formularios = lazy(() => import('./portal/formularios/Formularios'))
+const FormularioPublico = lazy(() => import('./formularios/FormularioPublico'))
 const GerenciaLayout = lazy(() => import('./gerencia/GerenciaLayout'))
 const Planes = lazy(() => import('./gerencia/Planes'))
 const Negocios = lazy(() => import('./gerencia/Negocios'))
@@ -62,6 +64,7 @@ export default function App() {
             <Route path="/casos-de-uso" element={<HubCasos />} />
             {CASOS.map((c) => <Route key={c.slug} path={c.ruta} element={<PaginaCaso caso={c} />} />)}
             <Route path="/conectar/callback" element={<ConectarCallback />} />
+            <Route path="/f/:slug" element={<FormularioPublico />} />
             <Route path="/portal/entrar" element={<Entrar />} />
             <Route path="/portal/registro" element={<Registro />} />
             <Route path="/portal/recuperar" element={<Recuperar />} />
@@ -72,6 +75,7 @@ export default function App() {
               <Route path="cotizaciones" element={<Cotizaciones />} />
               <Route path="agente" element={<Agente />} />
               <Route path="herramientas" element={<Herramientas />} />
+              <Route path="formularios" element={<Formularios />} />
               <Route path="agenda" element={<Agenda />} />
               <Route path="cuenta" element={<Ajustes />} />
               <Route path="pagos/exito" element={<PagoExito />} />

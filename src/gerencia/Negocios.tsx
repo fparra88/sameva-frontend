@@ -104,7 +104,7 @@ export default function Negocios() {
                       <tr key={t.tenant_id} tabIndex={0} className="cursor-pointer hover:bg-muted/40 focus:bg-muted/40 focus:outline-none"
                         onClick={() => { setAviso(null); setAbierto(t.tenant_id) }}
                         onKeyDown={(e) => { if (e.key === 'Enter') { setAviso(null); setAbierto(t.tenant_id) } }}>
-                        <td className="px-5 py-2.5"><span className="font-semibold">{t.nombre}</span><span className="block text-xs text-ink-muted">{t.email ?? 'sin usuario activo'}</span></td>
+                        <td className="px-5 py-2.5"><span className="font-semibold">{t.nombre}</span><span className="block text-xs text-ink-muted">{t.email ?? 'sin usuario activo'}</span><span className="block font-mono text-[11px] text-ink-muted select-all">{t.tenant_id}</span></td>
                         <td className="px-3 py-2.5"><Chip tono={infoEstado(t.estado).tono}>{infoEstado(t.estado).etiqueta}</Chip>{!t.agente_operando && t.estado !== 'baja' && <span className="ml-1"><Chip tono="aviso">agente apagado</Chip></span>}</td>
                         <td className="px-3 py-2.5">{t.plan ?? '—'}{t.origen_suscripcion === 'prueba' && <span className="ml-1 text-xs text-ink-muted">(prueba)</span>}</td>
                         <td className="px-3 py-2.5 tabular-nums">{num(t.creditos_disponibles)}</td>
@@ -147,6 +147,8 @@ function FichaNegocio({ t, onCerrar, onCambio, onEliminado }: { t: TenantGerenci
           {t.email ?? 'Sin usuario activo'} · alta {t.alta ? fechaCorta(t.alta) : '—'} · {t.usuarios_portal} usuarios · {t.canales_activos} canales · {t.vendedores_activos} vendedores
           {t.ultimo_mensaje && <> · último mensaje {fechaCorta(t.ultimo_mensaje)} {hora(t.ultimo_mensaje)}</>}
         </p>
+        <p className="text-xs text-ink-muted">tenant_id: <code className="select-all font-mono">{t.tenant_id}</code>{' '}
+          <button type="button" className="underline" onClick={() => { void navigator.clipboard?.writeText(t.tenant_id) }}>Copiar</button></p>
         {error && <Aviso tipo="error">{error}</Aviso>}
         {ok && <Aviso tipo="ok">{ok}</Aviso>}
 

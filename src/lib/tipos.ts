@@ -834,3 +834,22 @@ export type TikTokEstado = TikTokEstadoSinPlan | TikTokEstadoConPlan
 
 export interface TikTokDesconexion { desconectada: boolean; mensaje: string }
 export interface TikTokBorrado { borrado: boolean; conteos: Record<string, number> }
+
+// ---- Formularios del negocio (routers/formularios*.py) ----
+export type TipoCampo = 'texto' | 'parrafo' | 'numero' | 'email' | 'telefono' | 'opcion' | 'multiple' | 'fecha' | 'si_no'
+export interface CampoFormulario {
+  id: string; tipo: TipoCampo; etiqueta: string; obligatorio: boolean; ayuda?: string; opciones?: string[]
+}
+export interface FormularioNegocio {
+  id: string; titulo: string; descripcion: string | null; campos: CampoFormulario[]; mensaje_final: string | null
+  slug: string; estado: 'borrador' | 'publicado' | 'cerrado'; creado_en: string; respuestas: number
+}
+export interface RespuestaFormulario { id: string; datos: Record<string, unknown>; por_envio: boolean; creado_en: string }
+export interface CupoFormularios { cupo: number; usado: number; restante: number; envio_activo: boolean }
+export interface ContactoFormulario { id: string; nombre: string | null; telefono: string }
+export interface ResultadoEnvioFormulario {
+  resultados: { telefono: string; estado: string }[]; enviados: number; fallidos: number; cupo: CupoFormularios
+}
+export interface FormularioPublico {
+  titulo: string; descripcion: string | null; campos: CampoFormulario[]; mensaje_final: string | null; ya_respondido: boolean
+}

@@ -14,6 +14,7 @@ import { Aviso, Chip, Dialogo } from '../ui'
 import { ConectarBaseDatos } from './ConectarBaseDatos'
 import { ArchivosEnvio } from './ArchivosEnvio'
 import { ConsumoCreditos } from './ConsumoCreditos'
+import { EnlaceFormularios } from '../formularios/EnlaceFormularios'
 import { MOTORES } from './guiaDb'
 
 type TipoGoogle = 'google_sheets' | 'google_docs'
@@ -193,6 +194,8 @@ export default function Herramientas() {
         {lista.length > 0 && <ActivacionPorNumero key={version} soloLectura={!gerencia} />}
 
         <ArchivosEnvio gerencia={gerencia} />
+
+        <EnlaceFormularios />
 
         {/* Auditoría de créditos: solo el propietario (el backend también lo exige). */}
         {usuario?.role === 'owner' && <ConsumoCreditos herramientas={lista.map((h) => ({ clave: h.tool_key, nombre: h.display_name }))} />}
