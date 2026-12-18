@@ -232,7 +232,7 @@ function EditorPlan({ plan, modelos, onCerrar, onGuardado }: { plan: PlanGerenci
             <div className="flex flex-wrap gap-2">
               {lista.map((m) => (
                 <label key={m} className={`flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm ${f.modelos.has(m) ? 'border-primary bg-primary-soft/40' : 'border-line'}`}>
-                  <input type="checkbox" className="accent-primary" checked={f.modelos.has(m)} onChange={() => alternar('modelos', m)} />{m}
+                  <input type="checkbox" className="accent-primary" checked={f.modelos.has(m)} onChange={() => alternar('modelos', m)} />{modelos?.nombres?.[m] ?? m}
                 </label>
               ))}
             </div>

@@ -285,7 +285,7 @@ export interface ReporteIncidencia {
   resumen: string; descripcion: string; contexto: Record<string, unknown>
   estado: EstadoReporte; creado_en: string; atendido_por: string | null; atendido_en: string | null; tiene_adjunto: boolean
 }
-export interface CatalogoModelos { modelos: string[]; historial_min: number; historial_max: number }
+export interface CatalogoModelos { modelos: string[]; nombres: Record<string, string>; historial_min: number; historial_max: number }
 
 export interface PaginaMeta { page_id: string; nombre: string; ig_user_id: string | null; ig_username: string | null; ya_conectada: boolean }
 export interface ResultadoPagina { page_id: string; nombre?: string; ok: boolean; detalle?: string; canales?: string[] }

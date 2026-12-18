@@ -118,7 +118,7 @@ function Marco({ children, acciones, sub }: { children: ReactNode; acciones?: Re
 function Editor({ destino, soloLectura, selector }: { destino: string | null; soloLectura: boolean; selector: ReactNode }) {
   const ruta = destino ? `/agente/numeros/${destino}` : '/agente'
   const remoto = useApi<AgenteConfig | NumeroConfig>(ruta)
-  const modelos = useApi<{ modelos: string[] }>('/agente/modelos')
+  const modelos = useApi<{ modelos: string[]; nombres: Record<string, string> }>('/agente/modelos')
 
   // `guardado` = último guardado; `local` = ediciones sin guardar (null si no tocó nada).
   const [guardado, setGuardado] = useState<Remoto | null>(null)
@@ -164,6 +164,7 @@ function Editor({ destino, soloLectura, selector }: { destino: string | null; so
   }
 
   const listaModelos = modelos.datos?.modelos ?? []
+  const nombreModelo = (m: string) => modelos.datos?.nombres?.[m] ?? m
   const modeloFueraDeLista = form.model && !listaModelos.includes(form.model) ? form.model : null
   const promptLen = form.system_prompt.length
   const promptExcedido = promptLen > PROMPT_MAX
@@ -245,10 +246,10 @@ function Editor({ destino, soloLectura, selector }: { destino: string | null; so
                 <label htmlFor="model" className="field-label">Modelo</label>
                 <select id="model" className="field" value={form.model ?? ''} disabled={bloqueado || modelos.cargando} onChange={(e) => set('model', e.target.value || null)}>
                   {!planLimitaModelos && <option value="">Predeterminado del sistema</option>}
-                  {modeloFueraDeLista && <option value={modeloFueraDeLista}>{modeloFueraDeLista} (no listado)</option>}
+                  {modeloFueraDeLista && <option value={modeloFueraDeLista}>{nombreModelo(modeloFueraDeLista)} (no disponible)</option>}
                   {listaModelos.map((m) => {
                     const incluido = modelosDelPlan.includes(m)
-                    return <option key={m} value={m} disabled={!incluido && m !== form.model}>{incluido ? m : `${m} (requiere otro plan)`}</option>
+                    return <option key={m} value={m} disabled={!incluido && m !== form.model}>{incluido ? nombreModelo(m) : `${nombreModelo(m)} (requiere otro plan)`}</option>
                   })}
                 </select>
                 <p className={`mt-1 text-xs ${modeloFueraDelPlan ? 'text-danger' : 'text-ink-muted'}`}>
