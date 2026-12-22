@@ -853,3 +853,25 @@ export interface ResultadoEnvioFormulario {
 export interface FormularioPublico {
   titulo: string; descripcion: string | null; campos: CampoFormulario[]; mensaje_final: string | null; ya_respondido: boolean
 }
+
+// ---- Gestión de Negocio (routers/gestion_negocio.py). Los importes y cantidades llegan como texto (Decimal). ----
+export interface ProductoGestion {
+  id: string; nombre: string; sku: string | null; descripcion: string | null; categoria: string | null; unidad: string
+  precio: string | null; costo: string | null; existencia: string; minimo: string; visible_clientes: boolean; actualizado_en: string
+}
+export interface ClienteGestion {
+  id: string; nombre: string; telefono: string | null; correo: string | null; direccion: string | null; notas: string | null; actualizado_en: string
+}
+export interface PaginaGestion<T> { items: T[]; total: number }
+export type AccionGestion = 'alta' | 'edicion' | 'baja' | 'entrada' | 'salida' | 'ajuste'
+export interface MovimientoGestion {
+  id: number; entidad: 'producto' | 'cliente' | 'configuracion'; entidad_id: string | null; entidad_nombre: string; accion: AccionGestion
+  cantidad: string | null; existencia_antes: string | null; existencia_despues: string | null
+  /** Producto: con valores. Cliente: solo el nombre del campo (`{}`), porque son datos personales. */
+  cambios: Record<string, { antes?: unknown; despues?: unknown }>
+  motivo: string | null; origen: 'portal' | 'agente'; actor_nombre: string; actor_telefono: string | null; creado_en: string
+}
+export interface ResumenGestion { productos: number; agotados: number; bajo_minimo: number; clientes: number }
+export interface ConfigGestion {
+  inventario_agente: boolean; clientes_agente: boolean; telefonos: { id: string; telefono: string; nombre: string }[]
+}

@@ -1,12 +1,12 @@
 import {
-  ArrowClockwise, CalendarDots, Copy, Database, Table, FileText, PencilSimple, Plus, ShieldCheck, Trash, Wrench, type Icon,
+  ArrowClockwise, CalendarDots, CaretLeft, Copy, CreditCard, Database, Table, FileText, PencilSimple, Plus, PuzzlePiece, ShieldCheck, Trash, type Icon,
 } from '@phosphor-icons/react'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Spinner } from '../../components'
 import { api, ApiError } from '../../lib/api'
 import { fechaCorta, hora } from '../../lib/formato'
-import type { DbExternaInfo, Herramienta, HerramientaNumero, ListaNumeros } from '../../lib/tipos'
+import type { ArchivosEnvioInfo, CupoFormularios, DbExternaInfo, Herramienta, HerramientaNumero, ListaNumeros, ResumenGestion } from '../../lib/tipos'
 import { useAuth } from '../../lib/auth'
 import { esGerencia } from '../../lib/roles'
 import { useApi } from '../../lib/useApi'
@@ -14,7 +14,9 @@ import { Aviso, Chip, Dialogo } from '../ui'
 import { ConectarBaseDatos } from './ConectarBaseDatos'
 import { ArchivosEnvio } from './ArchivosEnvio'
 import { ConsumoCreditos } from './ConsumoCreditos'
-import { EnlaceFormularios } from '../formularios/EnlaceFormularios'
+import { CATEGORIAS, categoriaDe, estadoDe, type CategoriaId, type Estado } from './categorias'
+import { GestionNegocio } from './gestion/GestionNegocio'
+import { MosaicoCategorias } from './MosaicoCategorias'
 import { MOTORES } from './guiaDb'
 
 type TipoGoogle = 'google_sheets' | 'google_docs'
@@ -23,9 +25,15 @@ const TIPO: Record<TipoGoogle, { Icono: Icon; etiqueta: string; recurso: string;
   google_sheets: { Icono: Table, etiqueta: 'Google Sheet', recurso: 'hoja de cálculo', endpoint: '/herramientas/google-sheets', ejemplo: 'https://docs.google.com/spreadsheets/d/…' },
   google_docs: { Icono: FileText, etiqueta: 'Google Doc', recurso: 'documento', endpoint: '/herramientas/google-docs', ejemplo: 'https://docs.google.com/document/d/…' },
 }
-const metaTipo = (t: string) => TIPO[t as TipoGoogle] ?? TIPO.google_docs
-const meta = (h: Herramienta) => (h.gestionada ? { Icono: CalendarDots, etiqueta: 'Calendario' }
-  : h.tool_type === 'db_externa' ? { Icono: Database, etiqueta: 'Base de datos' } : metaTipo(h.tool_type))
+const meta = (h: Herramienta): { Icono: Icon; etiqueta: string } => {
+  switch (categoriaDe(h)) {
+    case 'calendario': return { Icono: CalendarDots, etiqueta: 'Calendario' }
+    case 'documentos': return TIPO[h.tool_type as TipoGoogle]
+    case 'bases': return { Icono: Database, etiqueta: 'Base de datos' }
+    case 'cobros': return { Icono: CreditCard, etiqueta: 'Cobro' }
+    default: return { Icono: PuzzlePiece, etiqueta: 'Conexión' }
+  }
+}
 
 // Mínimos del backend (schemas.py): si no se cumplen, la API responde 422.
 const MIN = { url: 10, nombre: 2, descripcion: 5 }
@@ -55,6 +63,11 @@ export default function Herramientas() {
   const herramientas = useApi<Herramienta[]>('/herramientas')
   const info = useApi<{ correo_servicio: string }>(gerencia ? '/herramientas/info' : null)
   const infoDb = useApi<DbExternaInfo>(gerencia ? '/herramientas/db-externa/info' : null)
+  const archivos = useApi<ArchivosEnvioInfo>('/herramientas/archivos')
+  // La API da 403 si la plataforma no habilitó Formularios al negocio: entonces no hay mosaico.
+  const cupoFormularios = useApi<CupoFormularios>('/formularios/cupo')
+  const gestion = useApi<ResumenGestion>('/gestion/resumen')
+  const [params] = useSearchParams()
 
   const [formulario, setFormulario] = useState<Formulario | null>(null)
   const [asistenteDb, setAsistenteDb] = useState<AsistenteDb>(null)
@@ -97,24 +110,84 @@ export default function Herramientas() {
   }
   const alGuardar = (m: string) => { setFormulario(null); setAsistenteDb(null); setError(null); setAviso(m); herramientas.recargar(true); setVersion((v) => v + 1) }
 
+  // ---- Categorías: qué mosaicos hay y cuál está abierto (?categoria=) ----
+  const de = (id: CategoriaId) => lista.filter((h) => categoriaDe(h) === id)
+  const infoArchivos = archivos.datos
+  const visible = (id: CategoriaId) => {
+    switch (id) {
+      case 'negocio': case 'calendario': case 'documentos': return true
+      case 'bases': return !!db?.disponible || de(id).length > 0
+      // Sin bucket configurado la función no existe; sin plan solo se ofrece a quien gestiona.
+      case 'archivos': return !!infoArchivos?.disponible && (infoArchivos.incluida_en_plan || gerencia)
+      case 'formularios': return cupoFormularios.datos !== null
+      default: return de(id).length > 0
+    }
+  }
+  const estado = (id: CategoriaId): Estado | null => {
+    if (id === 'negocio') {
+      const g = gestion.datos
+      if (!g) return null
+      // Un agotado con mínimo cuenta en los dos: se avisa con el mayor, no con la suma.
+      const porResurtir = Math.max(g.bajo_minimo, g.agotados)
+      return porResurtir > 0 ? { texto: `${porResurtir} por resurtir`, tono: 'aviso' }
+        : { texto: g.productos === 1 ? '1 producto' : `${g.productos} productos`, tono: g.productos > 0 ? 'ok' : 'gris' }
+    }
+    if (id === 'archivos') {
+      if (!infoArchivos) return null
+      return infoArchivos.incluida_en_plan
+        ? { texto: `${infoArchivos.archivos.length} de ${infoArchivos.maximo} archivos`, tono: infoArchivos.archivos.length > 0 ? 'ok' : 'gris' }
+        : { texto: 'No incluida en tu plan', tono: 'gris' }
+    }
+    if (id === 'formularios') return cupoFormularios.datos && { texto: `${cupoFormularios.datos.restante} mensajes disponibles`, tono: cupoFormularios.datos.restante > 0 ? 'ok' : 'gris' }
+    if (!herramientas.datos) return null
+    if (id === 'bases' && de(id).length === 0 && db && !db.incluida_en_plan) return { texto: 'No incluida en tu plan', tono: 'gris' }
+    return estadoDe(de(id))
+  }
+
+  const pedida = CATEGORIAS.find((c) => c.id === params.get('categoria') && c.id !== 'formularios')
+  const cargandoCategorias = [herramientas, infoDb, archivos].some((c) => c.cargando && !c.datos)
+  // Mientras carga no se sabe si existe: se respeta el enlace. Si al final no existe, se queda la portada.
+  const abierta = pedida && (visible(pedida.id) || cargandoCategorias) ? pedida : null
+  const idAbierta = abierta?.id ?? null
+  const deCategoria = idAbierta ? de(idAbierta) : []
+
+  const titulo = useRef<HTMLHeadingElement>(null)
+  const anterior = useRef(idAbierta)
+  useEffect(() => {
+    if (anterior.current === idAbierta) return
+    anterior.current = idAbierta
+    setAviso(null); setError(null)
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    titulo.current?.focus({ preventScroll: true })
+  }, [idAbierta])
+
+  const recargarTodo = () => { herramientas.recargar(); infoDb.recargar(true); archivos.recargar(true); cupoFormularios.recargar(true); gestion.recargar(true); setVersion((v) => v + 1) }
+  const conectarDb = () => (db?.incluida_en_plan ? setAsistenteDb({ editar: null }) : setSinPlanDb(true))
+
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-32 pt-8 sm:px-8">
+      {abierta && (
+        <Link to="/portal/herramientas" className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+          <CaretLeft size={16} aria-hidden /> Todas las herramientas
+        </Link>
+      )}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">Herramientas</h1>
-          <p className="mt-1 text-ink-muted">Lo que tu agente puede consultar.</p>
+        <div className="flex min-w-0 items-center gap-4">
+          {abierta && <span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-primary-soft text-primary"><abierta.Icono size={36} weight="duotone" aria-hidden /></span>}
+          <div className="min-w-0">
+            <h1 ref={titulo} tabIndex={-1} className="text-2xl font-bold outline-none sm:text-3xl">{abierta?.nombre ?? 'Herramientas'}</h1>
+            <p className="mt-1 text-ink-muted">{abierta?.descripcion ?? 'Lo que tu agente puede consultar y hacer por ti.'}</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="btn-ghost" onClick={() => herramientas.recargar()}><ArrowClockwise size={16} aria-hidden /> Actualizar</button>
-          {gerencia && <>
+          <button type="button" className="btn-ghost" onClick={recargarTodo}><ArrowClockwise size={16} aria-hidden /> Actualizar</button>
+          {gerencia && idAbierta === 'documentos' && <>
             <button type="button" className="btn-ghost" disabled={sinCredencial} onClick={() => setFormulario({ modo: 'crear', tipo: 'google_docs' })}><FileText size={16} aria-hidden /> Conectar Doc</button>
-            {db?.disponible && (
-              <button type="button" className="btn-ghost" onClick={() => (db.incluida_en_plan ? setAsistenteDb({ editar: null }) : setSinPlanDb(true))}>
-                <Database size={16} aria-hidden /> Conectar base de datos
-              </button>
-            )}
             <button type="button" className="btn-primary" disabled={sinCredencial} onClick={() => setFormulario({ modo: 'crear', tipo: 'google_sheets' })}><Plus size={16} aria-hidden /> Conectar Sheet</button>
           </>}
+          {idAbierta === 'bases' && db?.disponible && (
+            <button type="button" className="btn-primary" onClick={conectarDb}><Plus size={16} aria-hidden /> Conectar base de datos</button>
+          )}
         </div>
       </div>
 
@@ -123,7 +196,9 @@ export default function Herramientas() {
         {error && <Aviso tipo="error">{error}</Aviso>}
         {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
 
-        {gerencia && (
+        {!abierta && <MosaicoCategorias mosaicos={CATEGORIAS.filter((c) => visible(c.id)).map((c) => ({ categoria: c, estado: estado(c.id) }))} />}
+
+        {gerencia && idAbierta === 'documentos' && (
           <section className="card flex items-start gap-3 p-4">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary-strong"><ShieldCheck size={20} aria-hidden /></span>
             <div className="min-w-0 flex-1 space-y-2">
@@ -142,19 +217,31 @@ export default function Herramientas() {
           </section>
         )}
 
-        {herramientas.cargando && !herramientas.datos ? <div className="p-6 text-center"><Spinner /></div>
-          : lista.length === 0 ? (
+        {idAbierta === 'archivos' && <ArchivosEnvio gerencia={gerencia} datos={archivos} />}
+
+        {idAbierta === 'negocio' && <GestionNegocio key={version} onCambio={() => gestion.recargar(true)} />}
+
+        {abierta && idAbierta !== 'archivos' && idAbierta !== 'negocio' && (herramientas.cargando && !herramientas.datos ? <div className="p-6 text-center"><Spinner /></div>
+          : !herramientas.datos ? null
+          : deCategoria.length === 0 ? (
             <section className="card flex flex-col items-center gap-3 border-dashed px-6 py-12 text-center">
-              <Wrench size={28} className="text-primary" aria-hidden />
-              <p className="font-semibold">Tu agente todavía no tiene herramientas</p>
-              <p className="max-w-md text-sm text-ink-muted">
-                Conecta una hoja de cálculo con tus precios, tu stock o tus horarios, o un documento con las preguntas frecuentes. El agente la consulta cuando la conversación lo pide.
-              </p>
-              {gerencia && <button type="button" className="btn-primary" disabled={sinCredencial} onClick={() => setFormulario({ modo: 'crear', tipo: 'google_sheets' })}><Plus size={16} aria-hidden /> Conectar un Sheet</button>}
+              {idAbierta === 'calendario' ? <>
+                <p className="font-semibold">Tu agente todavía no agenda citas</p>
+                <p className="max-w-md text-sm text-ink-muted">Estas herramientas aparecen solas cuando el calendario está encendido en tu negocio.</p>
+                {gerencia && <Link to="/portal/cuenta?vista=negocio" className="btn-primary">Encender el calendario</Link>}
+              </> : idAbierta === 'bases' ? <>
+                <p className="font-semibold">Todavía no hay una base de datos conectada</p>
+                <p className="max-w-md text-sm text-ink-muted">Conecta tu MySQL o PostgreSQL y elige qué información puede consultar el agente. Solo lee: nunca modifica tus datos.</p>
+              </> : <>
+                <p className="font-semibold">Todavía no hay documentos conectados</p>
+                <p className="max-w-md text-sm text-ink-muted">
+                  Conecta una hoja de cálculo con tus precios, tu stock o tus horarios, o un documento con las preguntas frecuentes. El agente la consulta cuando la conversación lo pide.
+                </p>
+              </>}
             </section>
           ) : (
             <section className="card divide-y divide-line overflow-hidden" aria-label="Herramientas conectadas">
-              {lista.map((h) => {
+              {deCategoria.map((h) => {
                 const { Icono, etiqueta } = meta(h)
                 const trabajando = ocupada === h.tool_key
                 const enlace = urlSegura(h.url_original)
@@ -164,7 +251,7 @@ export default function Herramientas() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-semibold">{h.display_name}</span>
-                        <Chip>{etiqueta}</Chip>
+                        {idAbierta === 'documentos' && <Chip>{etiqueta}</Chip>}
                         {h.is_enabled ? <Chip tono="ok">activa</Chip> : <Chip tono="aviso">pausada</Chip>}
                         {h.estado === 'requiere_atencion' && <Chip tono="aviso">requiere atención</Chip>}
                       </div>
@@ -189,16 +276,12 @@ export default function Herramientas() {
                 )
               })}
             </section>
-          )}
+          ))}
 
-        {lista.length > 0 && <ActivacionPorNumero key={version} soloLectura={!gerencia} />}
+        {deCategoria.length > 0 && <ActivacionPorNumero key={`${idAbierta}-${version}`} soloLectura={!gerencia} claves={deCategoria.map((h) => h.tool_key)} />}
 
-        <ArchivosEnvio gerencia={gerencia} />
-
-        <EnlaceFormularios />
-
-        {/* Auditoría de créditos: solo el propietario (el backend también lo exige). */}
-        {usuario?.role === 'owner' && <ConsumoCreditos herramientas={lista.map((h) => ({ clave: h.tool_key, nombre: h.display_name }))} />}
+        {/* Auditoría de créditos, fuera de las categorías: solo el propietario (el backend también lo exige). */}
+        {!abierta && usuario?.role === 'owner' && <ConsumoCreditos herramientas={lista.map((h) => ({ clave: h.tool_key, nombre: h.display_name }))} />}
       </div>
 
       {asistenteDb && db && (
@@ -318,9 +401,9 @@ const SOCIAL = 'social'
 /**
  * Qué herramientas usa cada número de WhatsApp (y, aparte, Instagram, Facebook y el chat web).
  * Una herramienta nueva nace desactivada en todos y se activa aquí. Solo se activan las que el
- * plan incluye (402 `herramienta_no_incluida_en_plan`).
+ * plan incluye (402 `herramienta_no_incluida_en_plan`). `claves` limita la lista a la categoría abierta.
  */
-function ActivacionPorNumero({ soloLectura }: { soloLectura: boolean }) {
+function ActivacionPorNumero({ soloLectura, claves }: { soloLectura: boolean; claves: string[] }) {
   const numeros = useApi<ListaNumeros>('/canales/whatsapp/numeros')
   const [elegido, setElegido] = useState<string | null>(null)
   const lista = numeros.datos?.numeros ?? []
@@ -328,6 +411,7 @@ function ActivacionPorNumero({ soloLectura }: { soloLectura: boolean }) {
 
   const ruta = seleccion === SOCIAL ? '/herramientas/social' : `/herramientas/numeros/${seleccion}`
   const filas = useApi<HerramientaNumero[]>(ruta)
+  const visibles = filas.datos?.filter((h) => claves.includes(h.tool_key))
   const [ocupada, setOcupada] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -343,7 +427,7 @@ function ActivacionPorNumero({ soloLectura }: { soloLectura: boolean }) {
   return (
     <section className="card space-y-3 p-5" aria-labelledby="hn-t">
       <header>
-        <h2 id="hn-t" className="font-semibold">Herramientas por número</h2>
+        <h2 id="hn-t" className="font-semibold">Activar por número</h2>
         <p className="text-sm text-ink-muted">Cada número de WhatsApp usa solo las herramientas que actives aquí. Las herramientas nuevas empiezan desactivadas en todos.</p>
       </header>
       <div className="max-w-md">
@@ -358,7 +442,7 @@ function ActivacionPorNumero({ soloLectura }: { soloLectura: boolean }) {
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!filas.datos && filas.cargando ? <Spinner /> : (
         <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line">
-          {(filas.datos ?? []).map((h) => (
+          {(visibles ?? []).map((h) => (
             <li key={h.tool_key} className={`flex flex-wrap items-center gap-3 px-3 py-2.5 ${h.permitida_por_plan ? '' : 'opacity-60'}`}>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{h.display_name ?? h.tool_key}</p>
@@ -373,7 +457,7 @@ function ActivacionPorNumero({ soloLectura }: { soloLectura: boolean }) {
               </button>
             </li>
           ))}
-          {filas.datos?.length === 0 && <li className="px-3 py-4 text-center text-sm text-ink-muted">Conecta una herramienta para poder activarla aquí.</li>}
+          {visibles?.length === 0 && <li className="px-3 py-4 text-center text-sm text-ink-muted">Aquí no hay herramientas de esta categoría para activar.</li>}
         </ul>
       )}
     </section>

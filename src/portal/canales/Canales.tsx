@@ -70,6 +70,7 @@ export default function Canales() {
   const [iniciando, setIniciando] = useState<'whatsapp' | 'instagram' | null>(null)
   const [confirmando, setConfirmando] = useState(false)
   const [conectandoMeta, setConectandoMeta] = useState(false)
+  const [pinMeta, setPinMeta] = useState('')
 
   const lista = numeros.datos
   const recargarNumeros = numeros.recargar
@@ -127,12 +128,18 @@ export default function Canales() {
       if (!resultado) return
       await api('/canales/whatsapp/meta/activar', {
         method: 'POST',
-        body: { waba_id: resultado.wabaId, phone_number_id: resultado.phoneNumberId, connection_mode: modoElegido },
+        body: {
+          code: resultado.code,
+          waba_id: resultado.wabaId,
+          phone_number_id: resultado.phoneNumberId,
+          connection_mode: modoElegido,
+          pin: modoElegido === 'standard' && pinMeta ? pinMeta : null,
+        },
       })
       setAviso('Número de WhatsApp vinculado con Meta. Configura su agente para que empiece a responder.')
       setElegirModo(false)
       recargarNumeros(true)
-    } catch (e) { setError(mensajeError(e, 'No se pudo conectar WhatsApp con Meta.')) }
+    } catch (e) { setError(mensajeError(e, e instanceof Error ? e.message : 'No se pudo conectar WhatsApp con Meta.')); setElegirModo(false) }
     finally { setConectandoMeta(false) }
   }
   const reactivar = (n: NumeroWhatsApp) => ejecutar(n.id, async () => {
@@ -226,7 +233,7 @@ export default function Canales() {
                 <button
                   type="button"
                   className="btn-ghost"
-                  onClick={() => { limpiar(); setFlujoWa('meta'); setModo('standard'); setElegirModo(true) }}
+                  onClick={() => { limpiar(); setFlujoWa('meta'); setModo('standard'); setPinMeta(''); setElegirModo(true) }}
                   disabled={iniciando !== null || conectandoMeta || !META_WA_CONFIG_ID}
                   title={!META_WA_CONFIG_ID ? 'Falta VITE_META_WA_CONFIG_ID en el entorno del portal' : undefined}
                 >
@@ -347,13 +354,27 @@ export default function Canales() {
             )
           })}
         </div>
+        {flujoWa === 'meta' && modo === 'standard' && (
+          <label className="mt-4 block text-sm">
+            <span className="font-semibold">PIN de verificación en dos pasos (opcional)</span>
+            <input
+              className="input mt-1"
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={6}
+              value={pinMeta}
+              onChange={(e) => setPinMeta(e.target.value.replace(/\D/g, ''))}
+            />
+            <span className="mt-1 block text-xs text-ink-muted">Solo si tu número ya tenía un PIN de 6 dígitos. Si no, déjalo vacío.</span>
+          </label>
+        )}
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" className="btn-ghost" onClick={() => setElegirModo(false)} disabled={iniciando === 'whatsapp' || conectandoMeta}>Cancelar</button>
           <button
             type="button"
             className="btn-primary"
             onClick={() => (flujoWa === 'meta' ? conectarWhatsAppMeta(modo) : iniciarWhatsApp())}
-            disabled={iniciando === 'whatsapp' || conectandoMeta}
+            disabled={iniciando === 'whatsapp' || conectandoMeta || (flujoWa === 'meta' && pinMeta.length > 0 && pinMeta.length < 6)}
           >
             {iniciando === 'whatsapp' || conectandoMeta ? 'Abriendo Meta…' : 'Continuar'}
           </button>

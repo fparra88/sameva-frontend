@@ -3,7 +3,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { Spinner } from '../../components'
 import { api, ApiError } from '../../lib/api'
 import type { ArchivoEnvio, ArchivosEnvioInfo } from '../../lib/tipos'
-import { useApi } from '../../lib/useApi'
+import type { Carga } from '../../lib/useApi'
 import { Aviso, Chip, Dialogo } from '../ui'
 
 // Refleja services/adjuntos.py (el servidor valida por firma de bytes): JPG/PNG ≤ 5 MB, PDF/DOCX ≤ 16 MB.
@@ -17,8 +17,7 @@ const IconoTipo = ({ a }: { a: ArchivoEnvio }) =>
 const mensaje = (e: unknown, por: string) => (e instanceof ApiError ? e.message : por)
 
 /** Catálogo de hasta 5 archivos que el agente puede mandar por WhatsApp (el archivo, no un enlace). */
-export function ArchivosEnvio({ gerencia }: { gerencia: boolean }) {
-  const datos = useApi<ArchivosEnvioInfo>('/herramientas/archivos')
+export function ArchivosEnvio({ gerencia, datos }: { gerencia: boolean; datos: Carga<ArchivosEnvioInfo> }) {
   const info = datos.datos
   const [subiendo, setSubiendo] = useState<{ archivo: File; descripcion: string } | null>(null)
   const [aBorrar, setABorrar] = useState<ArchivoEnvio | null>(null)
